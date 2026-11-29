@@ -126,11 +126,11 @@ def _handle_multiple_value_field(
     This helper converts an iterator of field values into the most convenient
     representation based on the field name:
 
-    - If the field name ends with ``"s"`` (case-insensitive), the values are
+    - If the field name ends with `"s"` (case-insensitive), the values are
       treated as plural and returned as a list.
     - Otherwise, the first value is returned as a single string.
-    - If a plural field has no values, ``["UNKNOWN"]`` is returned.
-    - If a singular field has no values, ``LICENSE_UNKNOWN`` is returned.
+    - If a plural field has no values, `["UNKNOWN"]` is returned.
+    - If a singular field has no values, `LICENSE_UNKNOWN` is returned.
 
     Args:
         key: The field name used to decide whether the field should be treated
@@ -153,12 +153,12 @@ def _handle_multiple_value_field(
         >>> _handle_multiple_value_field("license", iter(["MIT", "BSD"]))
         'MIT'
 
-        An empty plural field falls back to ``["UNKNOWN"]``:
+        An empty plural field falls back to `["UNKNOWN"]`:
 
         >>> _handle_multiple_value_field("authors", iter([]))
         ['UNKNOWN']
 
-        An empty singular field falls back to ``LICENSE_UNKNOWN``:
+        An empty singular field falls back to `LICENSE_UNKNOWN`:
 
         >>> _handle_multiple_value_field("license", iter([]))
         'UNKNOWN'

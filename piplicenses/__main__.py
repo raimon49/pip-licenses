@@ -119,10 +119,10 @@ def main(*args: Any, **kwargs: Any) -> int:
     Also supports (mix & match):
       * main(["--from", "meta", ...])      -> argv passed positionally
 
-    The ``argv``, ``flags``, and ``overrides`` keyword arguments are reserved
+    The `argv`, `flags`, and `overrides` keyword arguments are reserved
     for these specific purposes and are removed before remaining keyword
     arguments are interpreted as configuration overrides. Positional
-    arguments are accepted only as a single list or tuple when ``argv`` is
+    arguments are accepted only as a single list or tuple when `argv` is
     not also provided.
 
     However, this implementation remains experimental when passing arguments

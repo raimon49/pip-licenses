@@ -98,8 +98,12 @@ SYSTEM_PACKAGES: list[str] = [
     "prettytable",
     "wcwidth",
     # "setuptools",  # REMOVED in v6.0.0rc24
-    "wheel",
+    # "wheel",  # REMOVED in v6.0.0rc24
 ]
+"""Dependencies that are pulled in by `pip-licenses`.
+
+These packages are treated as built-in 'system' packages.
+"""
 if sys.version_info < (3, 11):
     SYSTEM_PACKAGES.append("tomli")
 
@@ -107,32 +111,32 @@ if sys.version_info < (3, 11):
 def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
     """Extract normalized project URLs from message metadata.
 
-    This scans all ``Project-URL`` entries in the given metadata object and
+    This scans all `Project-URL` entries in the given metadata object and
     builds a dictionary keyed by the lowercased, stripped, label value of
     the pair (e.g., 'source' for 'Source, https://github.com/user/repo.git').
 
-    Each ``Project-URL`` entry is expected to contain exactly one comma
+    Each `Project-URL` entry is expected to contain exactly one comma
     separating the label and URL, for example::
 
         Project-URL: Homepage, https://github.com/raimon49/pip-licenses
 
     Duplicate labels are merged into a list on the second occurrence of a key.
     The first value remains a string until a duplicate is encountered.
-    Empty URL values are normalized to ``None``. For canonical Specification:
+    Empty URL values are normalized to `None`. For canonical Specification:
     [Core Metadata 1.2 (PEP 753)](https://packaging.python.org/en/latest/specifications/core-metadata/#core-metadata-project-url).
 
     Args:
-        metadata: A message-like object supporting ``get_all("Project-URL", [])``
-            and returning a sequence of comma-separated ``"name, url"`` strings.
+        metadata: A message-like object supporting `get_all("Project-URL", [])`
+            and returning a sequence of comma-separated `"name, url"` strings.
 
     Returns:
         A mapping from normalized project names to:
         - a stripped URL string,
         - a list of URL strings if the same project name appears multiple times,
-        - or ``None`` if the URL portion is empty.
+        - or `None` if the URL portion is empty.
 
     Raises:
-        ValueError: If a ``Project-URL`` entry does not contain a comma.
+        ValueError: If a `Project-URL` entry does not contain a comma.
 
     Examples:
         Basic extraction:
@@ -159,7 +163,7 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
         >>> extract_urls(metadata)
         {'homepage': ['https://github.com/raimon49/pip-licenses', 'https://pypi.org/project/pip-licenses']}
 
-        Empty URLs become ``None``:
+        Empty URLs become `None`:
 
         >>> metadata = DummyMessage([
         ...     "Source,   ",
@@ -346,7 +350,7 @@ def case_and_type_insensitive_set_diff_helper(
     """Return unmatched values; expand valid SPDX expressions to operands.
 
     For a valid SPDX expression, the returned unmatched item represents the
-    missing license identifiers (joined with ``; ``) as one source value. This
+    missing license identifiers (joined with `; `) as one source value. This
     preserves the caller's existing at-least-one-match behavior for multiple
     separate license values while requiring every operand of an expression to
     be allowed. Unrecognized strings retain whole-string exact matching.

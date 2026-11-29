@@ -266,9 +266,9 @@ def getRegexForExtraFiles(args: Configuration) -> ExtraFilesRegex:
         >>> select(with_attribution_paths=True).value
         0
 
-    ``with_files`` and ``with_paths`` together add the general license-like
+    `with_files` and `with_paths` together add the general license-like
     search, and can opt into authors, maintainer attributions, and notices.
-    Their paired ``without_*`` overrides suppress those additions. The
+    Their paired `without_*` overrides suppress those additions. The
     license-file suppression also removes the license categories selected by
     this general search.
 
@@ -296,7 +296,7 @@ def getRegexForExtraFiles(args: Configuration) -> ExtraFilesRegex:
         0
 
     Any of the three catch-all toggles starts with every extra category.
-    Paired ``without_*`` overrides then subtract their categories. In
+    Paired `without_*` overrides then subtract their categories. In
     particular, the attribution override removes both authors and
     attribution patterns, while the general files-and-paths override also
     removes the license and reserved legacy categories.
@@ -329,7 +329,7 @@ def getRegexForExtraFiles(args: Configuration) -> ExtraFilesRegex:
         >>>
 
     The returned flag exposes the combined compiled pattern through
-    ``.regex``. These examples check representative matches and non-matches
+    `.regex`. These examples check representative matches and non-matches
     for the selected categories, including case-insensitive filenames and
     common extensions.
 

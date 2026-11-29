@@ -405,6 +405,9 @@ demo$ pip-licenses --format=json --with-urls --with-authors
 
 ```
 
+> [!TIP]
+> A prototype schema for the `JSON` output can be found [here](./docs/pip-licenses-v6.schema).
+
 ##### JSON LicenseFinder
 
 When executed with the `--format=json-license-finder` option, you can output list in JSON format that is identical to [LicenseFinder](https://github.com/pivotal/LicenseFinder). The `jlf` keyword is prepared as alias of `jlf`.

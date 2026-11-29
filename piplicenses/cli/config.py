@@ -26,9 +26,21 @@
 # SOFTWARE.
 
 
-"""pip-licenses.cli.config
+"""pip-licenses' config module.
 
-To be documented.
+See [GHI-81](https://github.com/raimon49/piplicenses/issues/81).
+
+Still to-be documented.
+
+E.g.,
+
+    >>> import piplicenses.cli.config
+    >>> from piplicenses.cli.config import Configuration
+    >>> myConfig = Configuration()
+    >>> myConfig is not None
+    True
+    >>>
+
 """
 
 # See https://github.com/raimon49/pip-licenses/issues/360
@@ -194,11 +206,11 @@ def _split_legacy_tokens(value: str) -> list[str]:
 def _serialize_input_str(value: Union[str, bytes, None]) -> Optional[str]:
     """Handle bytes and str uniformly.
 
-    Return a string unchanged, decode bytes as UTF-8, or return ``None``.
+    Return a string unchanged, decode bytes as UTF-8, or return `None`.
 
-    ``bytes`` inputs are decoded using UTF-8. ``str`` inputs are converted with
-    :class:`str` (so they are returned unchanged), and values that are neither
-    ``str`` nor ``bytes`` return ``None``.
+    `bytes` inputs are decoded using UTF-8. `str` inputs are converted with
+    `str` (so they are returned unchanged), and values that are neither
+    `str` nor `bytes` return `None`.
 
     E.g.,
 
@@ -482,7 +494,7 @@ class SetOfStr:
         'something'
         >>>
 
-    When bound to a class attribute, ``__set_name__`` replaces that name
+    When bound to a class attribute, `__set_name__` replaces that name
     with the storage key derived from the attribute name:
 
         >>> class Example:
@@ -518,7 +530,7 @@ class SetOfStr:
         set()
         >>>
 
-    Assigning ``None`` stores an empty set:
+    Assigning `None` stores an empty set:
 
         >>> example.tags = None
         >>> example.tags
@@ -577,6 +589,17 @@ class SetOfStr:
 
 @dataclass
 class Configuration(argparse.Namespace):
+    """Configuration data container.
+
+    E.g.,
+
+        >>> import piplicenses.cli.config
+        >>> from piplicenses.cli.config import Configuration
+        >>> _config_example = Configuration()
+        >>>
+
+    """
+
     # enum-like values (may be None? until argparse sets them)
     from_: FromArg = FromArg.MIXED
     order: OrderArg = OrderArg.NAME
@@ -961,7 +984,10 @@ class Configuration(argparse.Namespace):
                     not "6.0" in __version__
                 ) and _pre_processed_name in _mapping[:-2]:
                     warnings.warn(
-                        f"Configuration attributes have changed, e.g., {name} to {_mapping[-1]}",
+                        "Configuration attributes have changed, e.g.,"
+                        f" {name} to {_mapping[-1]}. See "
+                        "[GHI-349](https://github.com/raimon49/"
+                        "pip-licenses/issues/349)",
                         stacklevel=2,
                     )
                 return _mapping[-1]
@@ -1178,7 +1204,9 @@ class Configuration(argparse.Namespace):
         def no_version(self) -> bool:
             """DEPRECIATED in v6.1; use without_versions instead."""
             warnings.warn(
-                "DEPRECIATED in v6.1; use without_versions instead.",
+                "DEPRECIATED in v6.1; use without_versions instead. "
+                "See [GHI-375](https://github.com/raimon49/"
+                "pip-licenses/issues/375)",
                 stacklevel=2,
             )
             return self.without_versions
@@ -1188,7 +1216,9 @@ class Configuration(argparse.Namespace):
         def no_version(self, value: Union[bool, None]) -> None:
             """DEPRECIATED in v6.1; use without_versions instead."""
             warnings.warn(
-                "DEPRECIATED in v6.1; use without_versions instead.",
+                "DEPRECIATED in v6.1; use without_versions instead. "
+                "See [GHI-375](https://github.com/raimon49/"
+                "pip-licenses/issues/375)",
                 stacklevel=2,
             )
             self.without_versions = value is True
@@ -1198,7 +1228,9 @@ class Configuration(argparse.Namespace):
         def no_file_paths(self) -> bool:
             """DEPRECIATED in v6.1; use inverted global_paths instead."""
             warnings.warn(
-                "DEPRECIATED in v6.1; use !global_paths instead.",
+                "DEPRECIATED in v6.1; use !global_paths instead. "
+                "See [GHI-375](https://github.com/raimon49/"
+                "pip-licenses/issues/375)",
                 stacklevel=2,
             )
             return not self.global_paths
@@ -1299,26 +1331,70 @@ class Configuration(argparse.Namespace):
             self.with_license_files = value is True
 
     elif "6.0" in __version__:
-        # DEPRECIATED in v6.0; use allow_only instead.
+        # DEPRECIATED in v6.0.1; use allow_only instead.
         @property
         def allow_only_str(self) -> str:
+            if "6.0.0" not in __version__:  # pragma: no cover
+                # e.g., target 6.0.1
+                import warnings
+
+                warnings.warn(
+                    "WILL BE DEPRECIATED in v6.1; use allow_only instead. "
+                    "This will be an error in the future. See "
+                    "[GHI-349](https://github.com/raimon49/"
+                    "pip-licenses/issues/349)",
+                    stacklevel=2,
+                )
             return self._serialize_to_semi_str(self.allow_only or None)
 
-        # DEPRECIATED in v6.0; use allow_only instead.
+        # DEPRECIATED in v6.0.1; use allow_only instead.
         @allow_only_str.setter
         def allow_only_str(
             self, value: Union[Iterable[str], str, None]
         ) -> None:
+            if "6.0.0" not in __version__:  # pragma: no cover
+                # e.g., target 6.0.1
+                import warnings
+
+                warnings.warn(
+                    "WILL BE DEPRECIATED in v6.1; use allow_only instead. "
+                    "This will be an error in the future. See "
+                    "[GHI-349](https://github.com/raimon49/"
+                    "pip-licenses/issues/349)",
+                    stacklevel=2,
+                )
             self.allow_only = self._normalize_to_set(value)
 
-        # DEPRECIATED in v6.0; use fail_on instead.
+        # DEPRECIATED in v6.0.1; use fail_on instead.
         @property
         def fail_on_str(self) -> str:
+            if "6.0.0" not in __version__:  # pragma: no cover
+                # e.g., target 6.0.1
+                import warnings
+
+                warnings.warn(
+                    "WILL BE DEPRECIATED in v6.1; use fail_on instead. "
+                    "This will be an error in the future. See "
+                    "[GHI-349](https://github.com/raimon49/"
+                    "pip-licenses/issues/349)",
+                    stacklevel=2,
+                )
             return self._serialize_to_semi_str(self.fail_on or None)
 
-        # DEPRECIATED in v6.0; use fail_on instead.
+        # DEPRECIATED in v6.0.1; use fail_on instead.
         @fail_on_str.setter
         def fail_on_str(self, value: Union[Iterable[str], str, None]) -> None:
+            if "6.0.0" not in __version__:  # pragma: no cover
+                # e.g., target 6.0.1
+                import warnings
+
+                warnings.warn(
+                    "WILL BE DEPRECIATED in v6.1; use fail_on instead. "
+                    "This will be an error in the future. See "
+                    "[GHI-349](https://github.com/raimon49/"
+                    "pip-licenses/issues/349)",
+                    stacklevel=2,
+                )
             self.fail_on = self._normalize_to_set(value)
 
         @property  # type: ignore[no-redef]
@@ -1328,8 +1404,9 @@ class Configuration(argparse.Namespace):
 
             warnings.warn(
                 "WILL BE DEPRECIATED in v6.1; use without_versions instead. "
-                "This will be an error in the future."
-                "See https://github.com/raimon49/pip-licenses/issues/349",
+                "This will be an error in the future. See "
+                "[GHI-349](https://github.com/raimon49/"
+                "pip-licenses/issues/349)",
                 stacklevel=2,
             )
             return self.without_versions
@@ -1342,8 +1419,9 @@ class Configuration(argparse.Namespace):
 
             warnings.warn(
                 "WILL BE DEPRECIATED in v6.1; use without_versions instead. "
-                "This will be an error in the future."
-                "See https://github.com/raimon49/pip-licenses/issues/349",
+                "This will be an error in the future. See "
+                "[GHI-349](https://github.com/"
+                "raimon49/pip-licenses/issues/349)",
                 stacklevel=2,
             )
             self.without_versions = value is True
@@ -1356,7 +1434,9 @@ class Configuration(argparse.Namespace):
 
             warnings.warn(
                 "DEPRECIATED in v6.0; use include_from_system instead. "
-                "This will be an error in the future.",
+                "This will be an error in the future. See "
+                "[GHI-349](https://github.com/"
+                "raimon49/pip-licenses/issues/349)",
                 stacklevel=2,
             )
             return self.include_from_system
@@ -1369,37 +1449,34 @@ class Configuration(argparse.Namespace):
 
             warnings.warn(
                 "DEPRECIATED in v6.0; use include_from_system instead. "
-                "This will be an error in the future. "
-                "See https://github.com/raimon49/pip-licenses/issues/349",
+                "This will be an error in the future. See "
+                "[GHI-349](https://github.com/"
+                "raimon49/pip-licenses/issues/349)",
                 stacklevel=2,
             )
             self.include_from_system = value is True
 
         @property  # type: ignore[no-redef]
         def no_file_paths(self) -> bool:
-            """DEPRECIATED in v6.1; use without_versions instead."""
-            import warnings
+            """DEPRECIATED in v6.1; use without_versions instead.
 
-            warnings.warn(
-                "WILL BE DEPRECIATED in v6.1; use without_file_paths instead. "
-                "This will be an error in the future. "
-                "See https://github.com/raimon49/pip-licenses/issues/349",
-                stacklevel=2,
-            )
+            Previous to v6.0 there was no standardization of what are now:
+            with/without prefixes.
+
+            This will be an error in the future.
+            """
             return self.without_file_paths
 
         # DEPRECIATED in v6.0; use without_file_paths instead.
         @no_file_paths.setter
         def no_file_paths(self, value: Union[bool, None]) -> None:
-            """DEPRECIATED in v6.1; use without_versions instead."""
-            import warnings
+            """DEPRECIATED in v6.1; use without_versions instead.
 
-            warnings.warn(
-                "WILL BE DEPRECIATED in v6.1; use without_file_paths instead. "
-                "This will be an error in the future. "
-                "See https://github.com/raimon49/pip-licenses/issues/349",
-                stacklevel=2,
-            )
+            Previous to v6.0 there was no standardization of what are now:
+            with/without prefixes.
+
+            This will be an error in the future.
+            """
             self.without_file_paths = value is True
 
         # changed in v6.0
