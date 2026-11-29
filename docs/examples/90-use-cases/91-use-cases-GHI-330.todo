@@ -60,28 +60,39 @@
 #    even if the above stated remedy fails of its essential purpose.
 ################################################################################
 #
-# Option: --no-version
+# Format: JSON
 #
-# This example demonstrates omitting version numbers from the output.
-# The --no-version option suppresses the version column from the report.
+# This example demonstrates JSON output format.
+# The --format=json option produces output as JSON for programmatic processing.
+# Alias: --format=j
 #
 # Prerequisites:
 #   pip install 'cffi==2.1.1' 'packaging==26.3' pip-licenses
+#
+# Side effects:
+#   pip install 'sasview==6.2.0'
 
 set -euo pipefail
 
 # Source shared utilities
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
 source "${SCRIPT_DIR}/../../examples/common.sh"
 
 # Verify prerequisites
 check_pip_licenses || exit 1
 check_required_packages || exit 1
 
+
 init_demo
 
-# Run the example - omit version numbers
-run_command "pip-licenses --no-version"
+# fetch the relevant use-case (NOTE: pulls in h5py, llvmlite which do not build for all env atm)
+run_command "pip install --no-input 'sasview==6.2.0'"
+pause 1.0
+# Run the raw pip show
+run_command "pip show sasview"
+# Run the example - JSON format
+run_command "piplicenses --format=json --with-license-files -p sasview"
 pause 2.2
 
 printf '\r\n'

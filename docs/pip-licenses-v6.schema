@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Installed Python package licenses",
+  "description": "A list of package metadata records. Name, Version, and License are required; all other fields are optional.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "Name",
+      "Version",
+      "License"
+    ],
+    "properties": {
+      "Name": {
+        "type": "string"
+      },
+      "Version": {
+        "type": "string",
+        "format": "pep440",
+        "description": "A version string conforming to PEP 440. The pep440 format is a custom annotation; validators may need a custom format checker."
+      },
+      "License": {
+        "type": "string"
+      },
+      "Author": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "Description": {
+        "type": "string"
+      },
+      "LicenseFiles": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "LicenseTexts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "Maintainer": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "URL": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": true
+  }
+}

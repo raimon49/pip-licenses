@@ -72,13 +72,13 @@ class TestExampleReproducibility(unittest.TestCase):
         """Verify README contains bash code blocks."""
         # Look for bash code blocks
         bash_blocks = re.findall(
-            r"```bash\n(.*?)```", self.readme_content, re.DOTALL
+            r"``bash\n(.*?)``", self.readme_content, re.DOTALL
         )
         self.assertGreater(
             len(bash_blocks), 0, "No bash examples found in README"
         )
         example_blocks = re.findall(
-            r"```console\n(.*?)```", self.readme_content, re.DOTALL
+            r"``console\n(.*?)``", self.readme_content, re.DOTALL
         )
         self.assertGreater(
             len(example_blocks), 0, "No console examples found in README"
