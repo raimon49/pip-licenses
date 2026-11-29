@@ -615,11 +615,18 @@ demo$ pip-licenses --with-system --packages prettytable packaging
 
 #### Option: with-system
 
-By default, a few common system packages such as `pip`, `setuptools`, and `wheel` are ignored.
+By default, a few common packages such as `pip` are ignored.
+As of version `6.0.0` the following are considered "_system_" packages:
 
-Further, `pip-licenses` and the implicit dependencies `prettytable` and `wcwidth` will also be ignored.
+  * `pip-licenses`
+    * `prettytable`  (Licensed under `BSD-3-Clause` ; a direct dependency of `pip-licenses`)
+      * `wcwidth`  (Licensed under `MIT License`; an indirect dependency of `pip-licenses` via `prettytable`)
+    * `tomli` **With Pythons v3.9-v3.10 Only** (Licensed under `MIT` License; an conditional direct dependency of `pip-licenses` when `tomllib` is not built-in)
+  * `pip`
+  * ~`setuptools`~ (`setuptools` was _removed_ as-of `v6.0.0rc24`)
+    * ~`wheel`~ (`setuptools` was _removed_ as-of `v6.0.0rc24` - `wheel` _was_ a previous dependency of `setuptools=<70.1`)
 
-If you want to output _all_, including system packages, use the `--with-system` option.
+If you want to output _all_, including these "system" packages, use the `--with-system` option.
 
 [Example 56](./docs/examples/50-option-packages/56-option-packages-system.md)
 
