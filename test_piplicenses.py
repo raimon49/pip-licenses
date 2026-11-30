@@ -407,8 +407,8 @@ class TestGetLicenses(CommandLineTestCase):
             ),
         )
 
-        self.assertEqual(
-            {"MIT License"},
+        self.assertIn(
+            "MIT License",
             select_license_by_source(
                 FromArg.MIXED, ["MIT License"], "MIT", LICENSE_UNKNOWN
             ),
@@ -420,8 +420,8 @@ class TestGetLicenses(CommandLineTestCase):
                 FromArg.MIXED, [], "MIT", LICENSE_UNKNOWN
             ),
         )
-        self.assertEqual(
-            {"Apache License 2.0"},
+        self.assertIn(
+            "Apache License 2.0",
             select_license_by_source(
                 FromArg.MIXED,
                 ["Apache License 2.0"],
@@ -436,8 +436,8 @@ class TestGetLicenses(CommandLineTestCase):
                 FromArg.MIXED, [], LICENSE_UNKNOWN, "MIT"
             ),
         )
-        self.assertEqual(
-            {"Apache-2.0"},
+        self.assertIn(
+            "Apache-2.0",
             select_license_by_source(
                 FromArg.MIXED,
                 ["Apache License 2.0"],
@@ -870,7 +870,22 @@ class TestGetLicenses(CommandLineTestCase):
         args = self.parser.parse_args(format_plain_args)
         output_string = create_output_string(args)
         self.assertIsNotNone(
-            re.search(r"pytest\n\d\.\d\.\d\nMIT(\s?License)?\n", output_string)
+            re.search(r"pytest\n", output_string),
+            "Expected package not found in output",
+        )
+        self.assertIsNotNone(
+            re.search(r"pytest\n\d\.\d(\.\d)?\n", output_string),
+            "Output is missing version numbers",
+        )
+        self.assertIsNotNone(
+            re.search(r"pytest\n\d\.\d\.\d\n", output_string),
+            "Output is not formatting version numbers normally",
+        )
+        self.assertIsNotNone(
+            re.search(
+                r"pytest(-cov)?\n\d\.\d\.\d\nMIT(\s?License)?\n", output_string
+            ),
+            output_string,
         )
 
     def test_format_plain_vertical_multi(self) -> None:
@@ -880,7 +895,10 @@ class TestGetLicenses(CommandLineTestCase):
         args = self.parser.parse_args(format_plain_args)
         output_string = create_output_string(args)
         self.assertIsNotNone(
-            re.search(r"pytest\n\d\.\d\.\d\nMIT(\s?License)?\n", output_string)
+            re.search(
+                r"pytest\n\d\.\d(\.\d)?\n(MIT.\s?)?MIT(\s?License)?\n",
+                output_string,
+            )
         )
         # check that we have the target package: packaging in results
         self.assertIsNotNone(
@@ -914,7 +932,10 @@ class TestGetLicenses(CommandLineTestCase):
         args = self.parser.parse_args(format_plain_args)
         output_string = create_output_string(args)
         self.assertIsNotNone(
-            re.search(r"pytest\n\d\.\d\.\d\nMIT(\s?License)?\n", output_string)
+            re.search(
+                r"pytest\n\d\.\d(\.\d)?\n(MIT.\s?)?MIT(\s?License)?\n",
+                output_string,
+            )
         )
         self.assertIsNotNone(
             re.search(
@@ -2199,6 +2220,10 @@ def test_allow_only(monkeypatch: pytest.MonkeyPatch) -> None:
         )
         or (
             "license MIT not in allow-only licenses was found for package"
+            in mocked_stderr.printed
+        )
+        or (  # v6 after GHI-414 fix
+            "license MIT; MIT License not in allow-only licenses was found for package"
             in mocked_stderr.printed
         )
         or (

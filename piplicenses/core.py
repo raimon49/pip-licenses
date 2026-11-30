@@ -804,21 +804,187 @@ def select_license_by_source(
     license_meta: str,
     license_expression: str,
 ) -> set[str]:
-    # TODO: 242 -- fix case of from mixed where license expression is present && other values are too.
-    if license_expression and license_expression != LICENSE_UNKNOWN:
-        return {license_expression}
+    """Select license identifiers from the sources enabled by `from_source`.
 
-    license_classifier_set = (
-        set(license_classifier) if license_classifier else {LICENSE_UNKNOWN}
+    Expression and metadata values are included only when nonempty and not
+    equal to `LICENSE_UNKNOWN`. Classifier values are converted to a set
+    when the classifier source is selected; classifier values are not
+    filtered for `LICENSE_UNKNOWN`. Duplicate identifiers are removed.
+
+    `FromArg.EXPRESSION` selects the expression source,
+    `FromArg.CLASSIFIER` selects the classifier source, and
+    `FromArg.META` selects the metadata source. `FromArg.MIXED` selects
+    all three. `FromArg.ALL` selects the expression source and selects
+    classifier and metadata sources when their inputs are nonempty.
+
+    If no identifiers are selected, the result is `{LICENSE_UNKNOWN}`.
+
+    Args:
+        from_source: Sources from which to select license identifiers.
+        license_classifier: Classifier-derived license identifiers.
+        license_meta: Metadata-derived license identifier.
+        license_expression: Expression-derived license identifier.
+
+    Returns:
+        A set of selected license identifiers, or `{LICENSE_UNKNOWN}` if
+        none were selected.
+
+    Doctests:
+        These examples exercise source selection, empty and unknown values,
+        deduplication, and the fallback result. They assume `FromArg` and
+        `LICENSE_UNKNOWN` are available in this module.
+
+        Expression selection:
+
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.META, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, [], "", "MIT"
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Classifier selection, including the ``ALL`` nonempty-input condition:
+
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, ["MIT", "Apache-2.0"], "", ""
+        ... ) == {"MIT", "Apache-2.0"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, ["MIT"], "", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, ["MIT"], "", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.META, ["MIT"], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Metadata selection, including the ``ALL`` nonempty-input condition:
+
+        >>> select_license_by_source(
+        ...     FromArg.META, [], "MIT", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, [], "MIT", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "MIT", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, [], "MIT", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Empty and unknown expression/metadata values are ignored:
+
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, [], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, [], "", LICENSE_UNKNOWN
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.META, [], LICENSE_UNKNOWN, ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, [], LICENSE_UNKNOWN, LICENSE_UNKNOWN
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Classifier values are not filtered for ``LICENSE_UNKNOWN``:
+
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, [LICENSE_UNKNOWN], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Selected values are deduplicated, and unselected sources are ignored:
+
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, ["MIT", "MIT"], "MIT", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, ["Apache-2.0"], "BSD-3-Clause", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> isinstance(
+        ...     select_license_by_source(
+        ...         FromArg.CLASSIFIER, ["MIT"], "", ""
+        ...     ),
+        ...     set,
+        ... )
+        True
+        >>>
+
+    """
+    license_set: set = (
+        {license_expression}
+        if (
+            license_expression
+            and license_expression != LICENSE_UNKNOWN
+            and (
+                from_source == FromArg.EXPRESSION
+                or from_source == FromArg.MIXED
+                or from_source == FromArg.META
+                or from_source == FromArg.ALL
+            )
+        )
+        else set()
     )
+
+    license_meta_set = (
+        {license_meta}
+        if (license_meta and license_meta != LICENSE_UNKNOWN)
+        else {}
+    )
+    license_classifier_set = set(license_classifier) or set()
     if (
         from_source == FromArg.CLASSIFIER
         or from_source == FromArg.MIXED
+        or from_source == FromArg.ALL
         and len(license_classifier) > 0
     ):
-        return license_classifier_set
-    else:
-        return {license_meta} if license_meta else {LICENSE_UNKNOWN}
+        license_set.update(license_classifier_set)
+    if (
+        from_source == FromArg.META
+        or from_source == FromArg.MIXED
+        or from_source == FromArg.ALL
+        and license_meta_set
+    ):
+        license_set.update(license_meta_set)
+    return license_set or {LICENSE_UNKNOWN}
 
 
 # Note: fix for GHI-309 (COMPATIBILITY SHIM; DO NOT CHANGE)
