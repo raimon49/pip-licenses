@@ -55,7 +55,7 @@ class FromArg(NoValueEnum):
     CLASSIFIER = C = auto()
     MIXED = MIX = auto()
     EXPRESSION = EXPR = auto()
-    ALL = auto()
+    ALL = META | CLASSIFIER | MIXED | EXPRESSION
 
 
 class OrderArg(NoValueEnum):
