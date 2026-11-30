@@ -896,7 +896,7 @@ class TestGetLicenses(CommandLineTestCase):
         output_string = create_output_string(args)
         self.assertIsNotNone(
             re.search(
-                r"pytest\n\d\.\d(\.\d)?\n(MIT.\s?)?MIT(\s?License)?\n",
+                r"pytest\n\d\.\d(\.\d)?\n(MIT.\s?)?MIT(\s?License)?(.\s?MIT)?\n",
                 output_string,
             )
         )
@@ -933,7 +933,7 @@ class TestGetLicenses(CommandLineTestCase):
         output_string = create_output_string(args)
         self.assertIsNotNone(
             re.search(
-                r"pytest\n\d\.\d(\.\d)?\n(MIT.\s?)?MIT(\s?License)?\n",
+                r"pytest\n\d\.\d(\.\d)?\n(MIT.\s?)?MIT(\s?License)?(.\s?MIT)?\n",
                 output_string,
             )
         )

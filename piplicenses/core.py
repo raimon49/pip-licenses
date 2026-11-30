@@ -966,14 +966,28 @@ def select_license_by_source(
 
     license_meta_set = (
         {license_meta}
-        if (license_meta and license_meta != LICENSE_UNKNOWN)
+        if (
+            license_meta
+            and (
+                not license_set  # GHI-414 -- see https://packaging.python.org/en/latest/specifications/core-metadata/#license
+                or from_source == FromArg.ALL
+            )
+            and license_meta != LICENSE_UNKNOWN
+        )
         else {}
     )
     license_classifier_set = set(license_classifier) or set()
     if (
-        from_source == FromArg.CLASSIFIER
-        or from_source == FromArg.MIXED
-        or from_source == FromArg.ALL
+        (
+            (
+                (
+                    from_source == FromArg.CLASSIFIER
+                    or from_source == FromArg.MIXED
+                )
+                and not license_set  # GHI-414 -- see https://packaging.python.org/en/latest/specifications/core-metadata/#license
+            )
+            or from_source == FromArg.ALL
+        )
         and len(license_classifier) > 0
     ):
         license_set.update(license_classifier_set)
@@ -981,8 +995,7 @@ def select_license_by_source(
         from_source == FromArg.META
         or from_source == FromArg.MIXED
         or from_source == FromArg.ALL
-        and license_meta_set
-    ):
+    ) and license_meta_set:
         license_set.update(license_meta_set)
     return license_set or {LICENSE_UNKNOWN}
 
