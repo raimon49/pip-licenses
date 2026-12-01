@@ -356,15 +356,37 @@ class TestGetLicenses(CommandLineTestCase):
         )
 
         for license_name in ("PSF-2.0", "MIT", "Apache-2.0"):
-            self.assertIn(license_name, license_meta)
+            with self.subTest(license=license_name):
+                self.assertIn(
+                    license_name,
+                    license_meta,
+                    "Unexpected test environment; missing any package with "
+                    f"'{license_name}' in: {license_meta} "
+                    "(specifically testing in metadata)",
+                )
         for license_class in (
             # "BSD License",  # for BSD-3-Clause
             "Python Software Foundation License",  # changed in v6.0.0rc24
             "MIT License",
         ):
-            self.assertIn(license_class, license_classifier)
+            with self.subTest(license=license_class):
+                self.assertIn(
+                    license_class,
+                    license_classifier,
+                    "Unexpected test environment; missing any package with "
+                    f"'{license_class}' in: {license_classifier} "
+                    "(specifically testing in classifiers)",
+                )
         for license_express in ("BSD-2-Clause", "MIT"):
             self.assertIn(license_express, license_expression)
+            with self.subTest(license=license_express):
+                self.assertIn(
+                    license_express,
+                    license_expression,
+                    "Unexpected test environment; missing any package with "
+                    f"'{license_express}' in: {license_expression} "
+                    "(specifically testing in SPDX License-Expressions)",
+                )
 
     def test_find_license_from_classifier(self) -> None:
         classifiers = ["License :: OSI Approved :: MIT License"]
@@ -2486,7 +2508,7 @@ def test_warn_on_does_not_stop_at_the_first_occurrence(
             self._metadata["Version"] = version
             self._metadata["License"] = license_name
 
-        if sys.version_info >= (3, 15):
+        if sys.version_info >= (3, 14):
 
             def locate_file(
                 self,
