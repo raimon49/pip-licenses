@@ -79,6 +79,7 @@ from ._license_expressions import parse_spdx_expression
 from .cli import (
     Configuration,
     FromArg,
+    # TODO: should import getRegexForExtraFiles (from .cli._search_config)
 )
 from .sorting import (
     SetLike,
@@ -96,9 +97,13 @@ SYSTEM_PACKAGES: list[str] = [
     "pip",
     "prettytable",
     "wcwidth",
-    "setuptools",
-    "wheel",
+    # "setuptools",  # REMOVED in v6.0.0rc24
+    # "wheel",  # REMOVED in v6.0.0rc24
 ]
+"""Dependencies that are pulled in by `pip-licenses`.
+
+These packages are treated as built-in 'system' packages.
+"""
 if sys.version_info < (3, 11):
     SYSTEM_PACKAGES.append("tomli")
 
@@ -106,32 +111,32 @@ if sys.version_info < (3, 11):
 def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
     """Extract normalized project URLs from message metadata.
 
-    This scans all ``Project-URL`` entries in the given metadata object and
+    This scans all `Project-URL` entries in the given metadata object and
     builds a dictionary keyed by the lowercased, stripped, label value of
     the pair (e.g., 'source' for 'Source, https://github.com/user/repo.git').
 
-    Each ``Project-URL`` entry is expected to contain exactly one comma
+    Each `Project-URL` entry is expected to contain exactly one comma
     separating the label and URL, for example::
 
         Project-URL: Homepage, https://github.com/raimon49/pip-licenses
 
     Duplicate labels are merged into a list on the second occurrence of a key.
     The first value remains a string until a duplicate is encountered.
-    Empty URL values are normalized to ``None``. For canonical Specification:
+    Empty URL values are normalized to `None`. For canonical Specification:
     [Core Metadata 1.2 (PEP 753)](https://packaging.python.org/en/latest/specifications/core-metadata/#core-metadata-project-url).
 
     Args:
-        metadata: A message-like object supporting ``get_all("Project-URL", [])``
-            and returning a sequence of comma-separated ``"name, url"`` strings.
+        metadata: A message-like object supporting `get_all("Project-URL", [])`
+            and returning a sequence of comma-separated `"name, url"` strings.
 
     Returns:
         A mapping from normalized project names to:
         - a stripped URL string,
         - a list of URL strings if the same project name appears multiple times,
-        - or ``None`` if the URL portion is empty.
+        - or `None` if the URL portion is empty.
 
     Raises:
-        ValueError: If a ``Project-URL`` entry does not contain a comma.
+        ValueError: If a `Project-URL` entry does not contain a comma.
 
     Examples:
         Basic extraction:
@@ -158,7 +163,7 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
         >>> extract_urls(metadata)
         {'homepage': ['https://github.com/raimon49/pip-licenses', 'https://pypi.org/project/pip-licenses']}
 
-        Empty URLs become ``None``:
+        Empty URLs become `None`:
 
         >>> metadata = DummyMessage([
         ...     "Source,   ",
@@ -214,7 +219,7 @@ def extract_homepage(metadata: Message) -> Union[str, None]:
     ) -> Union[str, None]:
         """Selects a up to a single string from the given input.
 
-        Utility; Not part of exposed API. Helps by handling the
+        Utility; Not part of the public API. Helps by handling the
         zero-one-infinity principle.
 
         Pseudo-logic:
@@ -345,7 +350,7 @@ def case_and_type_insensitive_set_diff_helper(
     """Return unmatched values; expand valid SPDX expressions to operands.
 
     For a valid SPDX expression, the returned unmatched item represents the
-    missing license identifiers (joined with ``; ``) as one source value. This
+    missing license identifiers (joined with `; `) as one source value. This
     preserves the caller's existing at-least-one-match behavior for multiple
     separate license values while requiring every operand of an expression to
     be allowed. Unrecognized strings retain whole-string exact matching.
@@ -402,6 +407,11 @@ def _get_pkg_included_file(
     """
     Attempt to find the package's included file on disk and return the
     tuple (included_file_path, included_file_contents).
+
+    Dev note: This helper is intended to only take values from
+    `piplicenses.cli._search_config.getRegexForExtraFiles` going forward.
+
+    [GHI-401] The file is decoded as utf-8 atm. See-also GHI #401
     """
     included_file = None
     included_text = LICENSE_UNKNOWN
@@ -621,14 +631,50 @@ def _get_python_sys_path(executable: str) -> list[str]:
     from subprocess import DEVNULL as _subprocess_DEVNULL  # nosec
     from subprocess import run as _subprocess_run  # nosec
 
+    # env helper workaround (defense-in-depth):
+    def _starts_with_prohibited(input: str) -> bool:
+        """Not part of the public API."""
+        if not input:  # pragma: no cover
+            return False
+        # otherwise
+        _key: str = input.upper()
+        return (
+            bool(
+                not _key.startswith("GITHUB_")
+                and not _key.startswith("SSH")
+                and not _key.startswith("AWS_")
+                and not _key.startswith("AZURE_")
+                and not _key.startswith("GOOGLE_")
+                and not _key.startswith("GCP_")
+                and not _key.startswith("GH_")
+                and not _key.startswith("GITLAB_")
+                and not _key.startswith("NPM_")
+                # and not _key.startswith("PIP_")  # do we still want this?
+                and not _key.startswith("POETRY_")
+                and not _key.startswith("DOCKER_")
+                and not _key.startswith("KUBECONFIG")
+                and not _key.startswith("GIT_")
+                and not _key.startswith("DATABASE_")
+                and not _key.startswith("REDIS_")
+                and not _key.startswith("POSTGRES_")
+                and not _key.startswith("MYSQL_")
+                and not _key.startswith("HTTP_PROXY")
+                and not _key.startswith("HTTPS_PROXY")
+                and not _key.startswith("ALL_PROXY")
+                and not _key.startswith("NO_PROXY")
+                and not _key.startswith("LD_")
+                and not _key.startswith("DYLD_")
+            )
+            or False  # pragma: no cover
+        )
+
     # Prevent Python environment settings in the caller from changing the
     # child interpreter's startup behavior.
     env = {
         key: value
         for key, value in os.environ.items()
         if not key.upper().startswith("PYTHON")
-        and not key.upper().startswith("GITHUB_")
-        and not key.upper().startswith("SSH")
+        and _starts_with_prohibited(input=key)
         and key.upper() not in {"VIRTUAL_ENV", "VIRTUALENV_PROMPT"}
     }
     common_args: dict = {
@@ -758,30 +804,211 @@ def select_license_by_source(
     license_meta: str,
     license_expression: str,
 ) -> set[str]:
-    # TODO: 242 -- fix case of from mixed where license expression is present && other values are too.
-    if license_expression and license_expression != LICENSE_UNKNOWN:
-        return {license_expression}
+    """Select license identifiers from the sources enabled by `from_source`.
 
-    license_classifier_set = (
-        set(license_classifier) if license_classifier else {LICENSE_UNKNOWN}
+    Expression and metadata values are included only when nonempty and not
+    equal to `LICENSE_UNKNOWN`. Classifier values are converted to a set
+    when the classifier source is selected; classifier values are not
+    filtered for `LICENSE_UNKNOWN`. Duplicate identifiers are removed.
+
+    `FromArg.EXPRESSION` selects the expression source,
+    `FromArg.CLASSIFIER` selects the classifier source, and
+    `FromArg.META` selects the metadata source. `FromArg.MIXED` selects
+    all three. `FromArg.ALL` selects the expression source and selects
+    classifier and metadata sources when their inputs are nonempty.
+
+    If no identifiers are selected, the result is `{LICENSE_UNKNOWN}`.
+
+    Args:
+        from_source: Sources from which to select license identifiers.
+        license_classifier: Classifier-derived license identifiers.
+        license_meta: Metadata-derived license identifier.
+        license_expression: Expression-derived license identifier.
+
+    Returns:
+        A set of selected license identifiers, or `{LICENSE_UNKNOWN}` if
+        none were selected.
+
+    Doctests:
+        These examples exercise source selection, empty and unknown values,
+        deduplication, and the fallback result. They assume `FromArg` and
+        `LICENSE_UNKNOWN` are available in this module.
+
+        Expression selection:
+
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.META, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, [], "", "MIT"
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Classifier selection, including the ``ALL`` nonempty-input condition:
+
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, ["MIT", "Apache-2.0"], "", ""
+        ... ) == {"MIT", "Apache-2.0"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, ["MIT"], "", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, ["MIT"], "", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.META, ["MIT"], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Metadata selection, including the ``ALL`` nonempty-input condition:
+
+        >>> select_license_by_source(
+        ...     FromArg.META, [], "MIT", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, [], "MIT", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "MIT", ""
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.ALL, [], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, [], "MIT", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Empty and unknown expression/metadata values are ignored:
+
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, [], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, [], "", LICENSE_UNKNOWN
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.META, [], LICENSE_UNKNOWN, ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, [], LICENSE_UNKNOWN, LICENSE_UNKNOWN
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Classifier values are not filtered for ``LICENSE_UNKNOWN``:
+
+        >>> select_license_by_source(
+        ...     FromArg.CLASSIFIER, [LICENSE_UNKNOWN], "", ""
+        ... ) == {LICENSE_UNKNOWN}
+        True
+
+        Selected values are deduplicated, and unselected sources are ignored:
+
+        >>> select_license_by_source(
+        ...     FromArg.MIXED, ["MIT", "MIT"], "MIT", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> select_license_by_source(
+        ...     FromArg.EXPRESSION, ["Apache-2.0"], "BSD-3-Clause", "MIT"
+        ... ) == {"MIT"}
+        True
+        >>> isinstance(
+        ...     select_license_by_source(
+        ...         FromArg.CLASSIFIER, ["MIT"], "", ""
+        ...     ),
+        ...     set,
+        ... )
+        True
+        >>>
+
+    """
+    license_set: set = (
+        {license_expression}
+        if (
+            license_expression
+            and license_expression != LICENSE_UNKNOWN
+            and (
+                from_source == FromArg.EXPRESSION
+                or from_source == FromArg.MIXED
+                or from_source == FromArg.META
+                or from_source == FromArg.ALL
+            )
+        )
+        else set()
     )
+
+    license_meta_set = (
+        {license_meta}
+        if (
+            license_meta
+            and (
+                not license_set  # GHI-414 -- see https://packaging.python.org/en/latest/specifications/core-metadata/#license
+                or from_source == FromArg.ALL
+            )
+            and license_meta != LICENSE_UNKNOWN
+        )
+        else {}
+    )
+    license_classifier_set = set(license_classifier) or set()
     if (
-        from_source == FromArg.CLASSIFIER
-        or from_source == FromArg.MIXED
+        (
+            (
+                (
+                    from_source == FromArg.CLASSIFIER
+                    or from_source == FromArg.MIXED
+                )
+                and not license_set  # GHI-414 -- see https://packaging.python.org/en/latest/specifications/core-metadata/#license
+            )
+            or from_source == FromArg.ALL
+        )
         and len(license_classifier) > 0
     ):
-        return license_classifier_set
-    else:
-        return {license_meta} if license_meta else {LICENSE_UNKNOWN}
+        license_set.update(license_classifier_set)
+    if (
+        from_source == FromArg.META
+        or from_source == FromArg.MIXED
+        or from_source == FromArg.ALL
+    ) and license_meta_set:
+        license_set.update(license_meta_set)
+    return license_set or {LICENSE_UNKNOWN}
 
 
-# TODO: Prototype fix for GHI-309 (DO NOT RELEASE YET)
+# Note: fix for GHI-309 (COMPATIBILITY SHIM; DO NOT CHANGE)
 def fallback_license_retrieval(
     pkg: Distribution,
 ) -> dict[str, Union[str, None]]:
     """
     Fallback logic for retrieving licenses and other metadata files.
 
+    This behavior is deprecated as of version 6.0+ and should not
+    be relied upon in new code.
     See also https://github.com/raimon49/pip-licenses/issues/309
 
     Parameters:

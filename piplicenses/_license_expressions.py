@@ -29,9 +29,9 @@
 """Small, dependency-free parser for the structure of SPDX expressions.
 
 This intentionally does not consult the SPDX license or exception registry. It
-recognizes the expression grammar needed by ``--allow-only`` and returns the
+recognizes the expression grammar needed by `--allow-only` and returns the
 license operands (excluding WITH exceptions). Invalid or partially parsed input
-returns ``None`` so callers can retain their legacy whole-string behavior.
+returns `None` so callers can retain their legacy whole-string behavior.
 """
 
 from typing import (
@@ -234,7 +234,7 @@ class _ExpressionParser:
         if self._peek() is not None:
             raise ValueError("trailing tokens in SPDX expression")
         # Keep the first spelling/order for diagnostics while avoiding duplicate
-        # operands from expressions such as ``MIT OR MIT``.
+        # operands from expressions such as `MIT OR MIT`.
         return tuple(dict.fromkeys(identifiers))
 
     def _parse_or(self) -> list[str]:
@@ -374,7 +374,7 @@ class _ExpressionParser:
 def parse_spdx_expression(expression: str) -> Union[tuple[str, ...], None]:
     """Return all license identifiers in a complete SPDX expression.
 
-    ``WITH`` exception identifiers are omitted. Returns ``None`` for invalid or
+    `WITH` exception identifiers are omitted. Returns `None` for invalid or
     unsupported input, allowing callers to compare the original string exactly.
     """
     tokens = _tokenize(expression)
