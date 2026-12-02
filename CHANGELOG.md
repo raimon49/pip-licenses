@@ -2,8 +2,6 @@
 
 ### 6.0.0
 
-#### Output, files, and package handling
-
 * Added a JSON Schema for v6 output (WIP)
 * Improved support of multiple file-paths for HTML resolving GHI #239
 * Implemented support of file-paths for most formats
@@ -11,9 +9,6 @@
 * Works-around empty-wheel builds, resolving GHI #384
   * Implements basic non-empty verification for build logic, closing GHI #265
 * Warn on stderr when no packages are found, closing GHI #426
-
-#### CLI flags and configuration
-
 * Fix for regression bug around zealously strict matching of `--allow-only`, resolving GHI #364
 * Back-ported some improved `--filter-string` behavior from kiriseu's fork
 * Added `--warn-on` to report matching package licenses to stderr without failing (supports `--partial-match`), closing GHI #411
@@ -34,9 +29,6 @@
 * Added `--simple-match` to complement `--partial-match`
 * Replaced `--with-system` with `--include-system` & `--ignore-system`
 * Added new CLI short options for `--fail-on` (`-F`) and `--allow-only` (`-A`).
-
-#### Compatibility, API, and codebase
-
 * Compatibility for python v3.15.2+ (v3.15.0-3.15.1 are incompatible and will remain unsupported)
 * Alignment with [PEP-749](https://peps.python.org/pep-0749) and deprecated use of `typing.TYPE_CHECKING` conditions
 * Some Alignment with [PEP-589](https://peps.python.org/pep-0589) (WIP)
@@ -49,9 +41,6 @@
   * Fixed the `--from=all` flag
 * Added a initial public JSON Schema describing pip-licenses v6 JSON output.
 * Removed `setuptools` and `wheel` from the built-in system-package list.
-
-#### Packaging, development, and documentation
-
 * Aligned project with [PEP-735](https://peps.python.org/pep-0735) (no-longer mislabels groups as extras)
   * Removed Dependabot lockfile handling for the root development environment.
   * Updated development dependencies and packaging metadata
@@ -65,9 +54,6 @@
 * Updated various portions of the README document, closing GHI #328
 * Bumped automated examples
 * Fixed multiple typographical errors
-
-#### Tests and migrations
-
 * Expanded documentation and example reproducibility checks.
 * Implemented migration warnings to aid new feature adoption.
 * Added extensive stdlib `unittest` coverage for migration compatibility and new features.
@@ -75,9 +61,6 @@
 * Updated testing in CI to resolve python3.9 coverage regressions
 * Various small improvements to test-code (GHI #423 test coverage, etc.)
 * Updated existing license and package tests for the modern python environment.
-
-#### Security
-
 * Fixed multiple possible security vulnerability:
   * [CVE-2026-102937 env-side-channel](https://github.com/advisories/GHSA-x78j-v8h9-3j2q) via improved environment sanitation.
   * [CWE-295 (from pypi-publish)](https://github.com/advisories/GHSA-5xjx-3w67-w9x9) via PR #430

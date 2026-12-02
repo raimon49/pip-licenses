@@ -12,7 +12,7 @@
 # MIT No Attribution (MIT-0 License)
 #
 # Copyright (c) 2018-2025 raimon
-# Copyright (c) 2025-2026 Mr. Walls
+# Copyright (c) 2025-2027 Mr. Walls
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal

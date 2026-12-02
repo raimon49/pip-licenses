@@ -6,7 +6,7 @@ pip-licenses
 MIT License
 
 Copyright (c) 2018-2025 raimon
-Copyright (c) 2025-2026 Mr. Walls
+Copyright (c) 2025-2027 Mr. Walls
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -53,7 +53,7 @@ from .tomli_bridge import tomllib  # noqa: F401  -- used by load_config_from_fil
 
 # Must declare this ASAP as most other component will re-import it
 __pkgname__ = "pip-licenses"  # expose package name with a dash (but canonicalized will ignore dash)
-__version__ = "6.0.0rc24"  # (PEP-440 version)
+__version__ = "6.0.0"  # (PEP-440 version)
 # Rationale: Try to declare these early too,
 #   as most other component will also re-import this from the package scope
 #   this keeps the .constants package internal and somewhat hidden for now

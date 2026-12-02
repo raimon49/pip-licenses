@@ -1,16 +1,14 @@
 # pip-licenses
 
-[![Build Status](https://github.com/raimon49/pip-licenses/workflows/Python%20package/badge.svg)](https://github.com/raimon49/pip-licenses/actions?query=workflow%3A%22Python+package%22) [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/pip-licenses.svg)](https://pypi.org/project/pip-licenses/) [![PyPI version](https://badge.fury.io/py/pip-licenses.svg)](https://badge.fury.io/py/pip-licenses) [![GitHub Release](https://img.shields.io/github/release/raimon49/pip-licenses.svg)](https://github.com/raimon49/pip-licenses/releases) [![Codecov](https://codecov.io/gh/raimon49/pip-licenses/branch/master/graph/badge.svg)](https://codecov.io/gh/raimon49/pip-licenses) [![GitHub contributors](https://img.shields.io/github/contributors/raimon49/pip-licenses)](https://github.com/raimon49/pip-licenses/graphs/contributors) [![MIT License](http://img.shields.io/badge/license-MIT-green.svg)](https://github.com/raimon49/pip-licenses/blob/master/LICENSE) [![PyPI - Downloads](https://img.shields.io/pypi/dm/pip-licenses)](https://pypistats.org/packages/pip-licenses)
+[![Build Status](https://github.com/raimon49/pip-licenses/workflows/Python%20package/badge.svg)](https://github.com/raimon49/pip-licenses/actions?query=workflow%3A%22Python+package%22) [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/pip-licenses.svg)](https://pypi.org/project/pip-licenses/) [![PyPI version](https://badge.fury.io/py/pip-licenses.svg)](https://badge.fury.io/py/pip-licenses) [![GitHub Release](https://img.shields.io/github/release/raimon49/pip-licenses.svg)](https://github.com/raimon49/pip-licenses/releases) [![Codecov](https://codecov.io/gh/raimon49/pip-licenses/branch/master/graph/badge.svg)](https://codecov.io/gh/raimon49/pip-licenses) [![Bandit](https://github.com/raimon49/pip-licenses/actions/workflows/bandit.yml/badge.svg)](https://github.com/raimon49/pip-licenses/actions/workflows/bandit.yml) [![CodeQL](https://github.com/raimon49/pip-licenses/actions/workflows/codeql.yml/badge.svg)](https://github.com/raimon49/pip-licenses/actions/workflows/codeql.yml) [![OSSF-Scorecard Score](https://img.shields.io/ossf-scorecard/github.com/raimon49/pip-licenses)](https://scorecard.dev/viewer/?uri=github.com/raimon49/pip-licenses) [![Docker Image](https://github.com/raimon49/pip-licenses/actions/workflows/CI-docker-image.yml/badge.svg?event=release)](https://github.com/raimon49/pip-licenses/actions/workflows/CI-docker-image.yml) [![GitHub contributors](https://img.shields.io/github/contributors/raimon49/pip-licenses)](https://github.com/raimon49/pip-licenses/graphs/contributors) [![MIT License](http://img.shields.io/badge/license-MIT-green.svg)](https://github.com/raimon49/pip-licenses/blob/master/LICENSE) [![PyPI - Downloads](https://img.shields.io/pypi/dm/pip-licenses)](https://pypistats.org/packages/pip-licenses)
 
 Dump the software license list of Python packages installed with pip.
 
 > [!IMPORTANT]
-> ## Version 6 series is coming soon
+> ## Version 6 Major Update
 >
-> The [next](https://github.com/raimon49/pip-licenses/tree/next) version will bring breaking changes!
-> You may notice documentation has begun to describe the version `6`-series already. A living
-> document to assist with migrating to the v`6`-series is now available, while some of the
-> more custodial work wraps up for the release of the v`6.0.0` release in December 2026.
+> The version `v6.0.0` release brings breaking changes!
+> A living document to assist with migrating to the v`6`-series is now available.
 >
 > [v6 Migration Document](https://github.com/raimon49/pip-licenses/wiki/Migration-Guide-(v5.4–v5.5-→-v6.x)-(DRAFT)#support-and-release-notes)
 
