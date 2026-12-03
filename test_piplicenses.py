@@ -53,26 +53,15 @@ from piplicenses import (
     select_license_by_source,
 )
 
-if "6.0.0" in __version__:
-    # DEPRECIATED in v6.0+ (but part of legacy API)
-    # the following are ONLY imported from part
-    # of the pip licenses module to ensure no regressions when
-    # migrating to version 6.0 (and SUBJECT TO REMOVAL in v6.0.1+)
-    from piplicenses import (
-        case_insensitive_partial_match_set_diff,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_partial_match_set_intersect,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_set_diff,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_set_intersect,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-    )
-else:
-    # GHI-81 -- EXPERIMENTAL exact import module subject to change
-    # Specifically "piplicenses.sorting" is WIP and may be the wrong module name
-    from piplicenses.sorting import (
-        case_insensitive_partial_match_set_diff,
-        case_insensitive_partial_match_set_intersect,
-        case_insensitive_set_diff,
-        case_insensitive_set_intersect,
-    )
+# CHANGED in v6.0.1
+# GHI-81 -- EXPERIMENTAL exact import module subject to change
+# Specifically "piplicenses.sorting" (the name) is WIP and may be the wrong module name
+from piplicenses.sorting import (
+    case_insensitive_partial_match_set_diff,
+    case_insensitive_partial_match_set_intersect,
+    case_insensitive_set_diff,
+    case_insensitive_set_intersect,
+)
 
 # GHI-316 -- EXPERIMENTAL exact import module subject to change
 if "6.0." in __version__:
