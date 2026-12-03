@@ -19,6 +19,9 @@ on:
   schedule:
     - cron: '35 22 * * 3'
 
+# Declare default permissions as none.
+permissions: {}
+
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -64,10 +67,10 @@ jobs:
       if: ${{ !cancelled() && (matrix.language == 'python' || false) }}
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
-        python-version: "${{ vars.PYTHON_DEFAULT }}"
+        python-version: "${{ vars.PYTHON_DEFAULT || 3.14 }}"
     - id: output_python
       name: "bootstrap Python"
-      if: ${{ !cancelled() && (matrix.language == 'python' || false) }}
+      if: ${{ !cancelled() && (matrix.language == 'python' || false) && (steps.build-python.outputs.python-path != null) && (steps.build-python.outputs.python-path != '') }}
       shell: bash
       run: |
         printf "%s\n" "::group::bootstrap-python-env"
@@ -87,7 +90,7 @@ jobs:
       id: build_deps
       if: ${{ !cancelled() && (matrix.language == 'python' || false) }}
       shell: bash
-      run: pip install --no-input --user -r .github/gha-requirements.txt
+      run: pip install --no-input --user -U -r .github/gha-requirements.txt
     - name: Setup dependencies
       id: install_deps
       if: ${{ !cancelled() && (matrix.language == 'python' || false) }}
