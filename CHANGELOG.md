@@ -1,5 +1,10 @@
 ## CHANGELOG
 
+### 6.0.1
+
+* Fixes regression: Keep the order of multiple licenses stable in the output, see PR #464
+* Other minor project upkeep (improved stability for CodeQL scanning, etc.)
+
 ### 6.0.0
 
 * Added a JSON Schema for v6 output (WIP)

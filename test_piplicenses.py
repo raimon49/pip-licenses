@@ -53,26 +53,15 @@ from piplicenses import (
     select_license_by_source,
 )
 
-if "6.0.0" in __version__:
-    # DEPRECIATED in v6.0+ (but part of legacy API)
-    # the following are ONLY imported from part
-    # of the pip licenses module to ensure no regressions when
-    # migrating to version 6.0 (and SUBJECT TO REMOVAL in v6.0.1+)
-    from piplicenses import (
-        case_insensitive_partial_match_set_diff,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_partial_match_set_intersect,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_set_diff,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_set_intersect,  # DEPRECIATED in v6.0+ (will remove in 6.0.1)
-    )
-else:
-    # GHI-81 -- EXPERIMENTAL exact import module subject to change
-    # Specifically "piplicenses.sorting" is WIP and may be the wrong module name
-    from piplicenses.sorting import (
-        case_insensitive_partial_match_set_diff,
-        case_insensitive_partial_match_set_intersect,
-        case_insensitive_set_diff,
-        case_insensitive_set_intersect,
-    )
+# CHANGED in v6.0.1
+# GHI-81 -- EXPERIMENTAL exact import module subject to change
+# Specifically "piplicenses.sorting" (the name) is WIP and may be the wrong module name
+from piplicenses.sorting import (
+    case_insensitive_partial_match_set_diff,
+    case_insensitive_partial_match_set_intersect,
+    case_insensitive_set_diff,
+    case_insensitive_set_intersect,
+)
 
 # GHI-316 -- EXPERIMENTAL exact import module subject to change
 if "6.0." in __version__:
@@ -2075,6 +2064,32 @@ class CommandLineSmokeTests(TestEdges):
         ):
             table = create_licenses_table(args, ["LicenseFiles"])
         self.assertEqual(table.rows, [["LICENSE.txt"]])
+
+    def test_license_names_are_sorted(self) -> None:
+        """Keep the order of several licenses stable between runs (GHI #104)."""
+        args = create_parser().parse_args(["--from=all"])
+        classifiers = [
+            "Zope Public License",
+            "MIT License",
+            "Apache Software License",
+            "ISC License (ISCL)",
+            "BSD License",
+            "Mozilla Public License 2.0 (MPL 2.0)",
+        ]
+        packages = [
+            {
+                "license_classifier": classifiers,
+                "license_metadata": "MIT",
+                "license_expression": LICENSE_UNKNOWN,
+            }
+        ]
+        with patch(
+            "piplicenses.output.tables.get_packages", return_value=packages
+        ):
+            table = create_licenses_table(args, ["License"])
+        self.assertEqual(
+            table.rows, [["; ".join(sorted([*classifiers, "MIT"]))]]
+        )
 
 
 # MARK: Legacy style tests

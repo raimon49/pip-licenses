@@ -53,7 +53,7 @@ from .tomli_bridge import tomllib  # noqa: F401  -- used by load_config_from_fil
 
 # Must declare this ASAP as most other component will re-import it
 __pkgname__ = "pip-licenses"  # expose package name with a dash (but canonicalized will ignore dash)
-__version__ = "6.0.0"  # (PEP-440 version)
+__version__ = "6.0.1"  # (PEP-440 version)
 # Rationale: Try to declare these early too,
 #   as most other component will also re-import this from the package scope
 #   this keeps the .constants package internal and somewhat hidden for now
@@ -70,7 +70,7 @@ from .constants import (
     LEGACY_AUTHORS_BY_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
     LEGACY_LICENSE_BY_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
     LEGACY_NOTICE_BY_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
-    LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.cli.config)
+    LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.core, & piplicenses.cli.config)
     LICENSE_BY_OTHER_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
     LICENSE_EXPRESSION_IDENTIFIER_PATTERN,  # noqa: F401 -- (used by piplicenses._license_expressions)
     LICENSE_EXPRESSION_TOKEN_PATTERN,  # noqa: F401 -- (used by piplicenses._license_expressions)
@@ -255,16 +255,4 @@ if "6.0." in __version__:
         extract_homepage,  # noqa: F401 -- DEPRECIATED in v6.0+
         extract_urls,  # noqa: F401 -- DEPRECIATED in v6.0+
         importlib_metadata,  # noqa: F401 -- DEPRECIATED in v6.0+
-    )
-
-if "6.0.0" in __version__:
-    # DEPRECIATED in v6.0+ (but part of legacy API)
-    # the following are ONLY imported (and/or re-exported) as part
-    # of the pip licenses module to ensure no regressions when
-    # migrating to version 6.0 (and SUBJECT TO REMOVAL in v6.0.1+)
-    from .sorting import (
-        case_insensitive_partial_match_set_diff,  # noqa: F401 -- DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_partial_match_set_intersect,  # noqa: F401 -- DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_set_diff,  # noqa: F401 -- DEPRECIATED in v6.0+ (will remove in 6.0.1)
-        case_insensitive_set_intersect,  # noqa: F401 -- DEPRECIATED in v6.0+ (will remove in 6.0.1)
     )
