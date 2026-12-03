@@ -62,13 +62,14 @@ from . import (
     LEGACY_AUTHORS_BY_FILE_PATTERN,
     LEGACY_LICENSE_BY_FILE_PATTERN,
     LEGACY_NOTICE_BY_FILE_PATTERN,
+    LEGACY_TOKEN,
     LICENSE_BY_OTHER_FILE_PATTERN,
     LICENSE_UNKNOWN,
     PEP735_URL_KEY,
     TYPE_CHECKING,  # noqa: F401 -- Re-export as part of our internal typing API
     Path,  # from pathlib import Path
     __pkgname__,
-    __version__,  # Re-export as part of data API
+    __version__,  # noqa: F401 -- Re-export as part of data API
     deduplicate_and_normalize,
     normalize_pkg_name,
     normalize_pkg_name_and_version,
@@ -1054,6 +1055,23 @@ def _check_python_arg_for_search_path(
     return _search_path
 
 
+# ADDED v6.0.1
+def _filter_license_input(input_set: Union[set, None]) -> set[str]:
+    """Filter input values into a stable set value for use."""
+    output_set: set[str] = set()
+    if input_set:
+        # filter None types out
+        for item in input_set:
+            if isinstance(item, str):
+                for part in item.split(LEGACY_TOKEN):
+                    cleaned = part.strip()
+                    if cleaned:
+                        output_set.add(cleaned)
+            elif item:
+                output_set.add(str(item).strip())
+    return output_set
+
+
 def get_packages(
     args: Configuration,
 ) -> Iterator[
@@ -1070,47 +1088,10 @@ def get_packages(
     ]
     pkgs_as_normalize = list(deduplicate_and_normalize(args.packages))
 
-    fail_on_licenses = set()
-    if args.fail_on:
-        # filter None types out
-        fail_on_licenses = set(
-            filter(
-                None,
-                map(
-                    str.strip,
-                    args.fail_on_str.split(";")
-                    if "6.0" in __version__
-                    else args.fail_on,
-                ),
-            )
-        )
-
-    allow_only_licenses = set()
-    if args.allow_only:
-        # filter None types out
-        allow_only_licenses = set(
-            filter(
-                None,
-                map(
-                    str.strip,
-                    args.allow_only_str.split(";")
-                    if "6.0" in __version__
-                    else args.allow_only,
-                ),
-            )
-        )
-
-    warn_on_licenses = set()
-    if args.warn_on:
-        # filter None types out
-        for item in args.warn_on:
-            if isinstance(item, str):
-                for part in item.split(";"):
-                    cleaned = part.strip()
-                    if cleaned:
-                        warn_on_licenses.add(cleaned)
-            elif item:
-                warn_on_licenses.add(str(item).strip())
+    # filter None types out
+    fail_on_licenses = _filter_license_input(args.fail_on)
+    allow_only_licenses = _filter_license_input(args.allow_only)
+    warn_on_licenses = _filter_license_input(args.warn_on)
 
     found_any = False
     for pkg in pkgs:
