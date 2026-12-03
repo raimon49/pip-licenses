@@ -196,11 +196,12 @@ def create_licenses_table(
                 _sorted_license_set = (
                     sorted(license_set) if license_set else []
                 )
-                _normalized_license_set = {
+                # A list, not a set, to keep the sorted order (GHI #104)
+                _normalized_license_set = [
                     normal_item
                     for normal_item in _sorted_license_set
                     if normal_item is not None
-                }
+                ]
                 license_str = "; ".join(_normalized_license_set)
                 row.append(license_str)
             elif field == "License-Classifier":
