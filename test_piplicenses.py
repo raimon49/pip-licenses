@@ -2076,6 +2076,32 @@ class CommandLineSmokeTests(TestEdges):
             table = create_licenses_table(args, ["LicenseFiles"])
         self.assertEqual(table.rows, [["LICENSE.txt"]])
 
+    def test_license_names_are_sorted(self) -> None:
+        """Keep the order of several licenses stable between runs (GHI #104)."""
+        args = create_parser().parse_args(["--from=all"])
+        classifiers = [
+            "Zope Public License",
+            "MIT License",
+            "Apache Software License",
+            "ISC License (ISCL)",
+            "BSD License",
+            "Mozilla Public License 2.0 (MPL 2.0)",
+        ]
+        packages = [
+            {
+                "license_classifier": classifiers,
+                "license_metadata": "MIT",
+                "license_expression": LICENSE_UNKNOWN,
+            }
+        ]
+        with patch(
+            "piplicenses.output.tables.get_packages", return_value=packages
+        ):
+            table = create_licenses_table(args, ["License"])
+        self.assertEqual(
+            table.rows, [["; ".join(sorted([*classifiers, "MIT"]))]]
+        )
+
 
 # MARK: Legacy style tests
 
