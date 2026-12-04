@@ -97,7 +97,11 @@ else:  # WIP DO NOT RELEASE 6.1 with this
 
 # GHI-81 -- EXPERIMENTAL exact import module subject to change
 from piplicenses.cli.config import Configuration
-from piplicenses.core import _filter_string
+from piplicenses.core import (
+    _filter_string,
+    extract_authors,
+    extract_maintainers,
+)
 from piplicenses.output.tables import _handle_multiple_value_field
 
 if TYPE_CHECKING:  # TODO: refactor to bridge module for PEP-749 changes
@@ -2879,6 +2883,26 @@ def test_extract_homepage_project_uprl_fallback_capitalisation() -> None:
     assert "homepage" == extract_homepage(metadata=metadata)
 
     metadata.get_all.assert_called_once_with("Project-URL", [])
+
+
+def test_extract_authors_and_maintainers_from_multiple_emails() -> None:
+    metadata = email.message_from_string(
+        "Author-email: Alice <alice@example.com>, bob@example.com\n"
+        'Maintainer-email: "Doe, Jane" <jane@example.com>, Dan <dan@x.org>\n'
+    )
+
+    assert ["Alice", "bob@example.com"] == extract_authors(metadata)
+    assert ["Dan", "Doe, Jane"] == extract_maintainers(metadata)
+
+    # values the address parser cannot read are kept as before
+    unreadable = email.message_from_string(
+        "Author-email: Name Only\n"
+        "Author-email: Carol Ray <carol@example.com>,\n"
+        "Maintainer-email: Eve <eve@x.org> Finn <finn@x.org>\n"
+    )
+
+    assert ["Carol Ray", "Name Only"] == extract_authors(unreadable)
+    assert ["Eve"] == extract_maintainers(unreadable)
 
 
 def test_pyproject_toml_args_parsed_correctly() -> None:

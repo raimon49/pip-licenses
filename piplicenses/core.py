@@ -41,6 +41,7 @@ from collections.abc import (
 
 # for typing
 from email.message import Message
+from email.utils import getaddresses
 from importlib import metadata as importlib_metadata
 from importlib.metadata import (
     Distribution,
@@ -297,6 +298,17 @@ def extract_license_files(metadata: Message) -> list[str]:
     return license_files
 
 
+def _email_names(value: str) -> list[str]:
+    # use the parsed names only when every entry has a real address
+    # and every name appears unchanged in the value
+    _pairs = getaddresses([value])
+    if _pairs and all(
+        "@" in _address and _name in value for _name, _address in _pairs
+    ):
+        return [_name or _address for _name, _address in _pairs]
+    return [value.split(" <")[0]]
+
+
 def extract_authors(metadata: Message) -> list[str]:
     _combined_authors = set()
     # start with Core Metadata 1.0 authors
@@ -312,7 +324,7 @@ def extract_authors(metadata: Message) -> list[str]:
     _emails = metadata.get_all("Author-Email", [])
     # Per RFC-822, this field may contain multiple comma-separated e-mail addresses:
     for _auth_entry in _emails:
-        _combined_authors.add(_auth_entry.split(" <")[0])
+        _combined_authors.update(_email_names(_auth_entry))
     # TODO: should normalize as per RFC-822
     return sorted(_combined_authors)
 
@@ -332,7 +344,7 @@ def extract_maintainers(metadata: Message) -> list[str]:
     _emails = metadata.get_all("Maintainer-Email", [])
     # Per RFC-822, this field may contain multiple comma-separated e-mail addresses:
     for _auth_entry in _emails:
-        _combined_maintainers.add(_auth_entry.split(" <")[0])
+        _combined_maintainers.update(_email_names(_auth_entry))
     # TODO: should normalize as per RFC-822
     return sorted(_combined_maintainers)
 
