@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import email
+import json
 import os
 import re
 import sys
@@ -753,6 +754,26 @@ class TestGetLicenses(CommandLineTestCase):
 
         warn_string = create_warn_string(args)
         self.assertIn("best paired with --format=json", warn_string)
+
+    def test_with_license_file_reads_license_text(self) -> None:
+        # The singular flag reads the license text, like --with-license-files
+        args = self.parser.parse_args(
+            ["--with-license-file", "--format=json", "--packages=pluggy"]
+        )
+        output = json.loads(create_output_string(args))
+        self.assertEqual(len(output), 1)
+        license_text = output[0]["LicenseText"]
+        self.assertIsInstance(license_text, str)
+        self.assertIn("Copyright", license_text)
+
+    def test_with_license_file_plain_keeps_text_whole(self) -> None:
+        args = self.parser.parse_args(
+            ["--with-license-file", "--no-license-path", "--packages=pluggy"]
+        )
+        table = create_licenses_table(args, get_output_fields(args))
+        license_text = table.rows[0][-1]
+        self.assertIn("Copyright", license_text)
+        self.assertNotIn(", ".join("Copyright"), license_text)
 
     def test_ignore_packages(self) -> None:
         ignore_pkg_name = "prettytable"

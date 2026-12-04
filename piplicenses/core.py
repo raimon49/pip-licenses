@@ -513,14 +513,17 @@ def _get_pkg_info(
     _config: Union[Configuration, None] = kwargs.get("config")
     # Morally this should include a "and isinstance(_config, Configuration)"
     _conf_is_truthy: bool = _config is not None
-    _with_license_files: bool = kwargs.get(
-        "with_license_files",
-        _config.with_license_files  # type: ignore[union-attr]
-        if _conf_is_truthy
-        else kwargs.get(
+    # `--with-license-file` (singular) needs the same license texts as
+    # `--with-license-files`; only the output field names differ.
+    _with_license_files: bool = bool(
+        kwargs.get(
+            "with_license_files",
+            _config.with_license_files if _conf_is_truthy else False,  # type: ignore[union-attr]
+        )
+        or kwargs.get(
             "with_license_file",
             _config.with_license_file if _conf_is_truthy else False,  # type: ignore[union-attr]
-        ),  # type: ignore[union-attr]
+        )
     )
     _with_other_files: bool = kwargs.get(
         "with_other_files",
