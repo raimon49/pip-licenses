@@ -226,12 +226,15 @@ def create_licenses_table(
                     value = pkg[FIELDS_TO_METADATA_KEYS[field]]
                     if value:
                         if field in DYNAMIC_FIELD_NAMES:
-                            _value_as_list = cast(
-                                list[str],
-                                _handle_multiple_value_field(
-                                    key=field,
-                                    value=cast(Iterator[str], [*value]),
-                                ),
+                            _field_value = _handle_multiple_value_field(
+                                key=field,
+                                value=cast(Iterator[str], [*value]),
+                            )
+                            # singular fields (e.g. LicenseText) give one str
+                            _value_as_list: list[str] = (
+                                [_field_value]
+                                if isinstance(_field_value, str)
+                                else _field_value
                             )
                             if args.format_ is FormatArg.HTML:
                                 row.append(
@@ -242,7 +245,7 @@ def create_licenses_table(
                                 FormatArg.PLAIN_VERTICAL,
                             ):  # Prototype
                                 row.append(
-                                    _value_as_list,
+                                    _field_value,
                                 )
                             else:
                                 if not isinstance(value, str):
