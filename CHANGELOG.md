@@ -1,5 +1,9 @@
 ## CHANGELOG
 
+### Unreleased
+
+* Fixes regression: Fall back to searching the package files for license texts when no `License-File` is declared, see GHI #469
+
 ### 6.0.1
 
 * Fixes regression: Keep the order of multiple licenses stable in the output, see PR #464
