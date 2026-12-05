@@ -1699,6 +1699,33 @@ class CoreHelperTestCase(unittest.TestCase):
                 ),  # test key-word form
             )  # GHI-366 -- See https://github.com/raimon49/pip-licenses/issues/366
 
+    def test_license_file_search_when_no_license_file_is_declared(
+        self,
+    ) -> None:
+        """GHI-469: a LICENSE in `.dist-info` is found without `License-File`."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            dist_info = Path(tmp_dir) / "nodecl-1.0.dist-info"
+            dist_info.mkdir()
+            (dist_info / "METADATA").write_text(
+                "Metadata-Version: 2.1\nName: nodecl\nVersion: 1.0\n",
+                encoding="utf-8",
+            )
+            (dist_info / "LICENSE").write_text("Some license text", "utf-8")
+            (dist_info / "RECORD").write_text(
+                "nodecl-1.0.dist-info/METADATA,,\n"
+                "nodecl-1.0.dist-info/LICENSE,,\n"
+                "nodecl-1.0.dist-info/RECORD,,\n",
+                encoding="utf-8",
+            )
+            pkg = Distribution.at(dist_info)
+
+            pkg_info = piplicenses.core._get_pkg_info(
+                pkg, with_license_files=True
+            )
+
+        self.assertEqual(pkg_info["license_files"], ["LICENSE"])
+        self.assertEqual(pkg_info["license_texts"], ["Some license text"])
+
     def test_bad_call_of_get_pkg_info_when_passing_junk(self) -> None:
         """Tests that args for `piplicenses.core._get_pkg_info` are type validated at runtime.
 
