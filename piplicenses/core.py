@@ -299,14 +299,23 @@ def extract_license_files(metadata: Message) -> list[str]:
 
 
 def _email_names(value: str) -> list[str]:
-    # use the parsed names only when every entry has a real address
-    # and every name appears unchanged in the value
-    _pairs = getaddresses([value])
-    if _pairs and all(
+    # use the parsed names only when there is one entry per comma outside
+    # quoted strings (as the strict parser of newer Pythons requires),
+    # every entry has a real address and every name appears unchanged
+    # in the value; otherwise keep the legacy result
+    _legacy = [value.split(" <")[0]]
+    try:
+        _pairs = getaddresses([value])
+    except (RecursionError, ValueError):
+        # RecursionError comes from deeply nested comments, "((((...))))";
+        # no input raises ValueError today, it is caught as a precaution
+        return _legacy
+    _entries = 1 + re.sub(r'"(?:\\.|[^"\\])*"', "", value).count(",")
+    if len(_pairs) == _entries and all(
         "@" in _address and _name in value for _name, _address in _pairs
     ):
         return [_name or _address for _name, _address in _pairs]
-    return [value.split(" <")[0]]
+    return _legacy
 
 
 def extract_authors(metadata: Message) -> list[str]:
