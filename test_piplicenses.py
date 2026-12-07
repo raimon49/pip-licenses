@@ -1119,7 +1119,7 @@ class TestGetLicenses(CommandLineTestCase):
             group.description for group in self.parser._action_groups
         ]
         self.assertIn(
-            f"Options to fine-tune source of packages {__pkgname__} will consider.",
+            f"Options to fine-tune source of packages {piplicenses.__pkgname__} will consider.",
             descriptions,
         )
 
