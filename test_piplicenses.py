@@ -1134,6 +1134,16 @@ class TestGetLicenses(CommandLineTestCase):
             warn_string,
         )
 
+    def test_scope_group_description_names_the_package(self) -> None:
+        # XXX: access to private API
+        descriptions = [
+            group.description for group in self.parser._action_groups
+        ]
+        self.assertIn(
+            f"Options to fine-tune source of packages {piplicenses.__pkgname__} will consider.",
+            descriptions,
+        )
+
     def test_output_colored_normal(self) -> None:
         color_code = "32"
         text = __pkgname__
