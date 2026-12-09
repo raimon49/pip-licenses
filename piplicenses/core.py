@@ -131,9 +131,9 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
             and returning a sequence of comma-separated `"name, url"` strings.
 
     Returns:
-        A mapping from normalized project names to:
+        A mapping from normalized project urls (keyed by label) to:
         - a stripped URL string,
-        - a list of URL strings if the same project name appears multiple times,
+        - a list of URL strings if the same project url label appears multiple times,
         - or `None` if the URL portion is empty.
 
     Raises:
