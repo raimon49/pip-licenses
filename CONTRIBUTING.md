@@ -64,6 +64,35 @@ block-beta
       (This automation may not always be successful, and my still fail to pass linting.)
 * Send pull request to "next" branch. Maintainer(s) may adjust PRs to the appropriate development branch as relevant.
 
+## Maintaining README examples
+
+The example scripts check the resolved Python interpreter path, even inside a
+virtual environment. Use a system interpreter under `/usr` or `/opt`, or a
+Homebrew Python framework installation.
+
+Run the example generator from the repository root. Pass the example number,
+topic, and, if needed to select a single script, its name suffix. For example,
+regenerate the basic usage example with:
+
+```bash
+bash docs/scripts/gen_output.sh 01 basic usage
+```
+
+The generator writes a raw `.txt` transcript and a formatted `.md` snippet
+next to the example script. Review the snippet before using it to update
+`README.md`. Some scripts demonstrate options that aren't shown in the README.
+Use a separate checkout if you need to keep your development environment,
+because the generator cleans up the checkout's virtual environment.
+
+Run the example checks on their own with the local package and example
+dependencies installed:
+
+```bash
+make setup-testing setup-examples
+source "venv/$(basename "$(git rev-parse --show-toplevel)")/bin/activate"
+python -m unittest tests.test_readme_examples -v
+```
+
 ## Security policy
 
 If you find a significant vulnerability, or evidence of one, please report it privately.

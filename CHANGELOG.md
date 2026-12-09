@@ -2,8 +2,9 @@
 
 ### 6.0.2
 
-* Fixes regression: Fix for disruptive regression in output not selecting compatibility feilds.
-* Improves readability and test coverage of help text slightly.
+* Fixes regression: Fix for disruptive regression in output not selecting compatibility feilds
+* Improves readability and test coverage of help text slightly
+* Initial contributor notes on new example automation, Resolving GIH #479
 * Other minor project upkeep (version bump, etc.)
 
 ### 6.0.1
