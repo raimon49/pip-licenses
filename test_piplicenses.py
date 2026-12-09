@@ -2086,6 +2086,41 @@ class CommandLineSmokeTests(TestEdges):
             table = create_licenses_table(args, ["LicenseFiles"])
         self.assertEqual(table.rows, [["LICENSE.txt"]])
 
+    def test_singular_and_plural_license_fields_use_own_sources(
+        self,
+    ) -> None:
+        """Singular fields read the legacy scalars, plural the v6 lists."""
+        packages = [
+            {
+                "license_file": "LEGACY_LICENSE",
+                "license_text": "legacy license text",
+                "license_files": ["COPYING", "LICENSE"],
+                "license_texts": ["first text", "second text"],
+            }
+        ]
+        fields = ["LicenseFile", "LicenseText", "LicenseFiles", "LicenseTexts"]
+        for format_ in ("json", "plain"):
+            with self.subTest(format_=format_):
+                args = create_parser().parse_args([f"--format={format_}"])
+                with patch(
+                    "piplicenses.output.tables.get_packages",
+                    return_value=packages,
+                ):
+                    table = create_licenses_table(args, fields)
+                single_file, single_text, plural_files, plural_texts = (
+                    table.rows[0]
+                )
+                self.assertEqual(single_file, "LEGACY_LICENSE")
+                self.assertEqual(single_text, "legacy license text")
+                if format_ == "json":
+                    self.assertEqual(plural_files, ["COPYING", "LICENSE"])
+                    self.assertEqual(
+                        plural_texts, ["first text", "second text"]
+                    )
+                else:
+                    self.assertEqual(plural_files, "COPYING, LICENSE")
+                    self.assertEqual(plural_texts, "first text, second text")
+
     def test_license_names_are_sorted(self) -> None:
         """Keep the order of several licenses stable between runs (GHI #104)."""
         args = create_parser().parse_args(["--from=all"])
