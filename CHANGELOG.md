@@ -1,5 +1,11 @@
 ## CHANGELOG
 
+### 6.0.2
+
+* Fixes regression: Fix for disruptive regression in output not selecting compatibility feilds.
+* Improves readability and test coverage of help text slightly.
+* Other minor project upkeep (version bump, etc.)
+
 ### 6.0.1
 
 * Fixes regression: Keep the order of multiple licenses stable in the output, see PR #464
