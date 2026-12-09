@@ -136,8 +136,7 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
         - a list of URL strings if the same project name appears multiple times,
         - or `None` if the URL portion is empty.
 
-    Raises:
-        ValueError: If a `Project-URL` entry does not contain a comma.
+    Entries that do not contain a comma are ignored.
 
     Examples:
         Basic extraction:
@@ -174,6 +173,10 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
     """
     _urls: dict[str, Union[str, list[str], None]] = {}
     for entry in metadata.get_all(PEP735_URL_KEY, []):
+        if "," not in entry:
+            # Malformed entry (no "label, url" pair): ignore it rather than
+            # aborting the whole report for one badly-packaged dependency.
+            continue
         key, value = entry.split(",", 1)
         _norm_key: str = key.strip().lower()
         _norm_val = value.strip()

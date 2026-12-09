@@ -1265,6 +1265,18 @@ class TestUtilities(unittest.TestCase):
             },
         )
 
+    def test_extract_urls_ignores_entry_without_comma(self) -> None:
+        metadata = TestUtilities._mock_metadata(
+            [
+                "https://github.com/raimon49/pip-licenses",
+                "Homepage, https://pypi.org/project/pip-licenses",
+            ]
+        )
+        self.assertEqual(
+            extract_urls(metadata),
+            {"homepage": "https://pypi.org/project/pip-licenses"},
+        )
+
     def test_extract_urls_empty_value_becomes_none(self) -> None:
         metadata = TestUtilities._mock_metadata(["Source Code,   "])
         self.assertEqual(
