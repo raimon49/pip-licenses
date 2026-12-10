@@ -4,6 +4,13 @@
 
 * Fixes regression: Fall back to searching the package files for license texts when no `License-File` is declared, see GHI #469
 
+### 6.0.2
+
+* Fixes regression: Fix for disruptive regression in output not selecting compatibility feilds
+* Improves readability and test coverage of help text slightly
+* Initial contributor notes on new example automation, Resolving GIH #479
+* Other minor project upkeep (version bump, etc.)
+
 ### 6.0.1
 
 * Fixes regression: Keep the order of multiple licenses stable in the output, see PR #464

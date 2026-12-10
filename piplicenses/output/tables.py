@@ -59,7 +59,7 @@ from . import (
     LICENSE_UNKNOWN,
     SUMMARY_FIELD_NAMES,
     __pkgname__,  # noqa: F401 -- Re-export as part of data API
-    __version__,  # noqa: F401 -- Re-export as part of data API
+    __version__,  # Re-export as part of data API
     cast,
 )
 from ._csv import CSVPrettyTable  # the class
@@ -219,6 +219,12 @@ def create_licenses_table(
                 )
             elif (field.lower() in pkg) or (hasattr(pkg, field.lower())):
                 row.append(cast(str, pkg[field.lower()]))
+            elif (field in ("LicenseFile", "LicenseText")) and (
+                "6.0." in __version__
+            ):
+                # The singular v6.0 compatibility output uses the legacy
+                # scalar. WILL be REMOVED in v6.1+
+                row.append(cast(str, pkg[FIELDS_TO_METADATA_KEYS[field]]))
             else:
                 if (field in FIELDS_TO_METADATA_KEYS) and (
                     FIELDS_TO_METADATA_KEYS[field] in pkg
