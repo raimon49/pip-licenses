@@ -66,6 +66,21 @@ block-beta
 
 ## Maintaining README examples
 
+> [!CAUTION]
+> ### Security notice: running example automation
+>
+> The scripts under `docs/examples/` and `docs/scripts/` are executable code.
+> For example, generating an example may run `./docs/scripts/gen_output.sh`,
+> which in turn invokes other project tooling. Running these scripts can
+> execute shell commands and Python code, modify files, and use your
+> network connection. As with any code, their behavior may change as the
+> repository changes.
+>
+> [Full GHI-373 Advisory](https://github.com/raimon49/pip-licenses/issues/373#issuecomment-7569878958)
+>
+> These examples are provided to demonstrate project usage, not as a security sandbox.
+> Review and assess the commands and dependencies before running them.
+
 The example scripts check the resolved Python interpreter path, even inside a
 virtual environment. Use a system interpreter under `/usr` or `/opt`, or a
 Homebrew Python framework installation.
