@@ -70,7 +70,7 @@ from .constants import (
     LEGACY_AUTHORS_BY_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
     LEGACY_LICENSE_BY_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
     LEGACY_NOTICE_BY_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
-    LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.core, & piplicenses.cli.config)
+    LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.core, piplicenses.cli.config, & piplicenses.output)
     LICENSE_BY_OTHER_FILE_PATTERN,  # noqa: F401 -- (used by piplicenses.core)
     LICENSE_EXPRESSION_IDENTIFIER_PATTERN,  # noqa: F401 -- (used by piplicenses._license_expressions)
     LICENSE_EXPRESSION_TOKEN_PATTERN,  # noqa: F401 -- (used by piplicenses._license_expressions)
