@@ -36,6 +36,7 @@ To be documented.
 import sys
 from collections.abc import (
     Callable,
+    Iterable,
     Iterator,
 )  # See https://github.com/raimon49/pip-licenses/issues/360
 
@@ -435,10 +436,17 @@ def _get_pkg_included_file(
 
     [GHI-401] The file is decoded as utf-8 atm. See-also GHI #401
     """
+    return _read_pkg_included_file(
+        pkg, _filter_pkg_included_paths(pkg, file_names_rgx)
+    )
+
+
+def _read_pkg_included_file(
+    pkg: Distribution, matched_rel_paths: Iterable[PackagePath]
+) -> tuple[Union[str, None], str]:
+    """Read the first available file among the matching package paths."""
     included_file = None
     included_text = LICENSE_UNKNOWN
-    matched_rel_paths = _filter_pkg_included_paths(pkg, file_names_rgx)
-
     for rel_path in matched_rel_paths:
         ## was abs_path = Path(str(pkg.locate_file(rel_path)))
         abs_path = _contained_pkg_file(
@@ -593,7 +601,7 @@ def _get_pkg_info(
 
     if _with_license_files:  # conditional for < v6+
         pkg_texts: Union[list[Union[str, None]], None] = (
-            _get_pkg_license_texts_from_disk(
+            _get_declared_license_texts(
                 pkg,
                 # See https://github.com/raimon49/pip-licenses/issues/360
                 # mypy demands this be a list[Union[str, None]] but
@@ -1140,6 +1148,33 @@ def _filter_pkg_included_files(
         included_files_set.add(included_file)
 
     return included_files_set
+
+
+def _get_declared_license_texts(
+    pkg: Distribution, filelist: Union[list[Union[str, None]], None]
+) -> Union[list[Union[str, None]], None]:
+    """Match License-File entries relative to the wheel's licenses directory."""
+    if not filelist:
+        return None
+
+    paths = {
+        "/".join(path.parts[2:]): path
+        for path in pkg.files or ()
+        if len(path.parts) >= 3
+        and path.parts[0].endswith(".dist-info")
+        and path.parts[1] == "licenses"
+    }
+    if not paths:
+        # Older wheels may store licenses directly in .dist-info.
+        return _get_pkg_license_texts_from_disk(pkg, filelist)
+
+    texts: list[Union[str, None]] = []
+    for name in filelist:
+        if name and name in paths:
+            filename, text = _read_pkg_included_file(pkg, [paths[name]])
+            if filename:
+                texts.append(text)
+    return texts
 
 
 def _get_pkg_license_texts_from_disk(
