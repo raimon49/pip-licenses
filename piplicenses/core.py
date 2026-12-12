@@ -1657,15 +1657,13 @@ def _check_warn_on(
         # raise the alarm the caller has a BUG
         raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
     if warn_on_licenses:
-        warned_licenses = set()
-        if not partial_match:
-            warned_licenses = case_insensitive_set_intersect(
+        warned_licenses = (
+            case_insensitive_set_intersect(license_names, warn_on_licenses)
+            if not partial_match
+            else case_insensitive_partial_match_set_intersect(
                 license_names, warn_on_licenses
             )
-        else:
-            warned_licenses = case_insensitive_partial_match_set_intersect(
-                license_names, warn_on_licenses
-            )
+        )
         if warned_licenses:
             _warn_message = (
                 "warn-on license {} was found for package {}:{}\n".format(
@@ -1696,15 +1694,13 @@ def _check_fail_on(
         # raise the alarm the caller has a BUG
         raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
     if fail_on_licenses:
-        failed_licenses = set()
-        if not partial_match:
-            failed_licenses = case_insensitive_set_intersect(
+        failed_licenses = (
+            case_insensitive_set_intersect(license_names, fail_on_licenses)
+            if not partial_match
+            else case_insensitive_partial_match_set_intersect(
                 license_names, fail_on_licenses
             )
-        else:
-            failed_licenses = case_insensitive_partial_match_set_intersect(
-                license_names, fail_on_licenses
-            )
+        )
         if failed_licenses:
             _fail_message = (
                 "fail-on license {} was found for package {}:{}\n".format(
@@ -1736,18 +1732,16 @@ def _check_allow_only(
         # raise the alarm the caller has a BUG
         raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
     if allow_only_licenses:
-        uncommon_licenses = set()
-        if not partial_match:
+        uncommon_licenses = (
             # placeholder for case_and_type_insensitive_set_diff_helper(
-            uncommon_licenses = case_insensitive_set_diff(
-                license_names, allow_only_licenses
-            )
-        else:
-            uncommon_licenses = set(
+            case_insensitive_set_diff(license_names, allow_only_licenses)
+            if not partial_match
+            else set(
                 case_insensitive_partial_match_set_diff(
                     license_names, allow_only_licenses
                 )
             )
+        )
 
         if len(uncommon_licenses) == len(license_names):
             _not_allowed_message = (
