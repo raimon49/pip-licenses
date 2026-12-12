@@ -322,7 +322,7 @@ class TestGetLicenses(CommandLineTestCase):
         # TODO (maybe black)
         # self.assertIn(license_notation_as_expression, license_columns)
 
-    def test_from_all(self) -> None:
+    def test_from_all(self) -> None:  # this test is known to be fragile
         from_args = ["--from=all"]
         args = self.parser.parse_args(from_args)
         output_fields = get_output_fields(args)
@@ -345,7 +345,7 @@ class TestGetLicenses(CommandLineTestCase):
             [row[index_license_expression] for row in table.rows]
         )
 
-        for license_name in ("PSF-2.0", "MIT", "Apache-2.0"):
+        for license_name in ("Python-2.0.1", "MIT", "Apache-2.0"):
             with self.subTest(license=license_name):
                 self.assertIn(
                     license_name,
@@ -367,7 +367,7 @@ class TestGetLicenses(CommandLineTestCase):
                     f"'{license_class}' in: {license_classifier} "
                     "(specifically testing in classifiers)",
                 )
-        for license_express in ("BSD-2-Clause", "MIT"):
+        for license_express in ("PSF-2.0", "BSD-2-Clause", "MIT"):
             self.assertIn(license_express, license_expression)
             with self.subTest(license=license_express):
                 self.assertIn(
