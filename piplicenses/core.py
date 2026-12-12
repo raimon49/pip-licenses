@@ -570,6 +570,18 @@ def _get_pkg_info(
                 break
         pkg_info[field_name] = value  # type: ignore[assignment]
 
+    if _with_license_files and not pkg_info["license_files"]:
+        # GHI-469 -- no `License-File` is declared in the metadata, so fall
+        # back to searching the package files like versions before v6.0 did.
+        pkg_info["license_files"] = sorted(
+            {
+                Path(found_file).name
+                for found_file in _filter_pkg_included_files(
+                    pkg, LEGACY_LICENSE_BY_FILE_PATTERN
+                )
+            }
+        )
+
     if _with_license_files:  # conditional for < v6+
         pkg_texts: Union[list[Union[str, None]], None] = (
             _get_pkg_license_texts_from_disk(
