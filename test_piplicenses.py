@@ -611,6 +611,36 @@ class TestGetLicenses(CommandLineTestCase):
         self.assertNotIn("OtherFiles", output_string)
         self.assertNotIn("OtherText", output_string)
 
+    def test_declared_license_paths(self) -> None:
+        """GHI-486: match License-File paths, including repeated basenames."""
+        args = self.parser.parse_args(
+            ["--with-license-files", "--format=json", "--packages=demo"]
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            info = Path(tmp) / "demo-1.0.dist-info"
+            files = {
+                "vendor/lib/LICENSE": "vendored",
+                "LICENSE": "main",
+                "vendor/dep/LICENSE-MIT": "dependency",
+            }
+            records = []
+            for name, text in files.items():
+                path = info / "licenses" / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text, encoding="utf-8")
+                records.append(f"{info.name}/licenses/{name},,\n")
+            (info / "RECORD").write_text("".join(records), encoding="utf-8")
+            (info / "METADATA").write_text(
+                "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
+                + "".join(f"License-File: {name}\n" for name in files),
+                encoding="utf-8",
+            )
+            with patch("sys.path", [tmp]):
+                row = json.loads(create_output_string(args))[0]
+
+        self.assertEqual(row["LicenseFiles"], sorted(files))
+        self.assertEqual(row["LicenseTexts"], sorted(files.values()))
+
     def test_with_license_files_html(self) -> None:
         with_license_file_args = ["--format=html", "--with-license-files"]
         args = self.parser.parse_args(with_license_file_args)
