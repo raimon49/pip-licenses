@@ -132,9 +132,9 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
             and returning a sequence of comma-separated `"name, url"` strings.
 
     Returns:
-        A mapping from normalized project names to:
+        A mapping from normalized project urls (keyed by label) to:
         - a stripped URL string,
-        - a list of URL strings if the same project name appears multiple times,
+        - a list of URL strings if the same project url label appears multiple times,
         - or `None` if the URL portion is empty.
 
     Raises:
@@ -440,8 +440,12 @@ def _get_pkg_included_file(
     matched_rel_paths = _filter_pkg_included_paths(pkg, file_names_rgx)
 
     for rel_path in matched_rel_paths:
-        abs_path = Path(str(pkg.locate_file(rel_path)))
-        if not abs_path.is_file():
+        ## was abs_path = Path(str(pkg.locate_file(rel_path)))
+        abs_path = _contained_pkg_file(
+            pkg,
+            rel_path,
+        )  # restricted as of v6.0.2
+        if not abs_path or not abs_path.is_file():
             continue  # pragma: no cover
         included_file = str(abs_path)
         with open(
@@ -764,6 +768,358 @@ def _filter_pkg_included_paths(
     return matched_rel_paths
 
 
+def _pkg_trusted_root(
+    pkg: Distribution,
+    trusted_install_root: Union[Path, None] = None,
+) -> Union[Path, None]:
+    """Return the resolved root used for package-file containment checks.
+
+    If `trusted_install_root` is provided, it is the root. Otherwise, infer
+    the root as the parent of `pkg._path`, provided that path ends in
+    `.dist-info` or `.egg-info` and exists. The inferred path relies on
+    the private `Distribution._path` attribute; if it is unavailable or
+    unusable, return `None` rather than guessing.
+
+    This defines a containment boundary, not a distribution-ownership
+    boundary. The metadata directory's parent may be shared with other
+    distributions. Callers should pass an explicit, trusted root when that
+    distinction matters.
+
+    Not part of the public API.
+
+    Returns:
+        The resolved root directory, or `None` if no usable root can be
+        established.
+
+    E.g.,
+        An explicit root takes precedence over distribution metadata:
+
+        >>> from pathlib import Path
+        >>> from tempfile import TemporaryDirectory
+        >>> from types import SimpleNamespace
+        >>> with TemporaryDirectory() as tmp:
+        ...     root = Path(tmp)
+        ...     _pkg_trusted_root(SimpleNamespace(), root) == root.resolve()
+        True
+        >>>
+
+        A filesystem `.dist-info` path infers its parent as the root:
+
+        >>> with TemporaryDirectory() as tmp:
+        ...     root = Path(tmp)
+        ...     info = root / "example-1.0.dist-info"
+        ...     info.mkdir()
+        ...     _pkg_trusted_root(SimpleNamespace(_path=info)) == root.resolve()
+        True
+        >>>
+
+        A filesystem `.egg-info` path also infers its parent:
+
+        >>> with TemporaryDirectory() as tmp:
+        ...     root = Path(tmp)
+        ...     info = root / "example.egg-info"
+        ...     info.mkdir()
+        ...     _pkg_trusted_root(SimpleNamespace(_path=info)) == root.resolve()
+        True
+        >>>
+
+        Missing or unusable metadata paths fail closed:
+
+        >>> _pkg_trusted_root(SimpleNamespace()) is None
+        True
+        >>> with TemporaryDirectory() as tmp:
+        ...     missing = Path(tmp) / "missing.dist-info"
+        ...     _pkg_trusted_root(SimpleNamespace(_path=missing)) is None
+        True
+        >>> with TemporaryDirectory() as tmp:
+        ...     missing = Path(tmp) / "missing"
+        ...     _pkg_trusted_root(SimpleNamespace(), missing) is None
+        True
+        >>>
+
+        A non-metadata path uses the located candidate only when the base
+        directory is on `sys.path` and passes the containment check:
+
+        >>> import sys
+        >>> with TemporaryDirectory() as tmp:
+        ...     root = Path(tmp)
+        ...     pkg = SimpleNamespace(
+        ...         _path=root / "pip_licenses.py",
+        ...         metadata={"name": "pip-licenses"},
+        ...         locate_file=lambda _: root,
+        ...     )
+        ...     sys.path.insert(0, str(root))
+        ...     try:
+        ...         _pkg_trusted_root(pkg) == root.resolve()
+        ...     finally:
+        ...         sys.path.remove(str(root))
+        True
+        >>> with TemporaryDirectory() as tmp:
+        ...     root = Path(tmp)
+        ...     pkg = SimpleNamespace(
+        ...         _path=root / "pip_licenses.py",
+        ...         metadata={"name": "pip-licenses"},
+        ...         locate_file=lambda _: root,
+        ...     )
+        ...     _pkg_trusted_root(pkg) is None
+        True
+        >>>
+
+    """
+    try:
+        if trusted_install_root is not None:
+            return Path(trusted_install_root).resolve(strict=True)
+        # Private importlib.metadata attribute; fail closed if unavailable.
+        metadata_path = getattr(pkg, "_path", None)
+        if metadata_path is None:
+            return None
+        metadata_path = Path(str(metadata_path))
+        if not metadata_path.name.endswith((".dist-info", ".egg-info")):
+            _norm_pkg_package_dir_name = normalize_pkg_name(
+                pkg.metadata["name"]
+            )
+            _candidate_sys_path = str(pkg.locate_file(""))
+            _candidate_root = Path(
+                pkg.locate_file(_norm_pkg_package_dir_name).resolve(
+                    strict=True
+                )
+            )
+            if _candidate_sys_path in sys.path and is_within(
+                Path(_candidate_sys_path), _candidate_root, strict=True
+            ):
+                return _candidate_root
+            return None  # fail closed
+        # otherwise just select install root
+        metadata_path = metadata_path.resolve(strict=True)
+        return metadata_path.parent
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
+def is_within(
+    root: Path,
+    candidate: Path,
+    *,
+    strict: bool = True,
+) -> bool:
+    """
+    Return whether `candidate` resolves to `root` or a descendant of it.
+
+    Both paths are resolved with `Path.resolve(strict=True)` before the
+    containment check. Symlinks are followed, and containment is determined
+    by path components rather than string prefixes. Both paths must exist.
+
+    Not part of the public API.
+
+    Args:
+        root: The boundary directory, as a string or path-like object.
+        candidate: The path to check, as a string or path-like object.
+        strict: If True (the default), allow `candidate` to resolve exactly
+            to `root`. If False, require `candidate` to resolve to a
+            descendant of `root` other than `root` itself. This flag
+            affects only the equality check; path resolution is always strict.
+
+    Returns:
+        True if the resolved candidate is within the resolved root under the
+        rules above; otherwise False.
+
+    Raises:
+        TypeError: If `strict` is not a bool.
+        FileNotFoundError: If either path does not exist.
+        RuntimeError: If resolving a path encounters a symlink loop.
+
+    E.g.,
+        The root itself is allowed by default and excluded when
+        `strict=False`. Descendants are allowed either way.
+
+        >>> from pathlib import Path
+        >>> import tempfile
+        >>> with tempfile.TemporaryDirectory() as temp:
+        ...     base = Path(temp) / "base"
+        ...     base.mkdir()
+        ...     child = base / "child"
+        ...     child.mkdir()
+        ...     file_inside = base / "file"
+        ...     file_inside.touch()
+        ...     sibling_prefix = Path(temp) / "base-old"
+        ...     sibling_prefix.mkdir()
+        ...     outside = Path(temp) / "outside"
+        ...     outside.mkdir()
+        ...     assert is_within(base, base) is True
+        ...     assert is_within(base, base, strict=False) is False
+        ...     assert is_within(base, child) is True
+        ...     assert is_within(base, child, strict=False) is True
+        ...     assert is_within(base, file_inside) is True
+        ...     assert is_within(base, sibling_prefix) is False
+        ...     assert is_within(base, outside) is False
+
+        Symlinks are checked by their resolved targets. The symlink assertions
+        are skipped if the platform or permissions do not allow creating them.
+
+        >>> with tempfile.TemporaryDirectory() as temp:
+        ...     temp = Path(temp)
+        ...     base = temp / "base"
+        ...     base.mkdir()
+        ...     inside = base / "inside"
+        ...     inside.mkdir()
+        ...     outside = temp / "outside"
+        ...     outside.mkdir()
+        ...     link_out = base / "link-out"
+        ...     link_in = outside / "link-in"
+        ...     try:
+        ...         link_out.symlink_to(outside, target_is_directory=True)
+        ...         link_in.symlink_to(inside, target_is_directory=True)
+        ...     except (OSError, NotImplementedError):
+        ...         pass
+        ...     else:
+        ...         assert is_within(base, link_out) is False
+        ...         assert is_within(base, link_in) is True
+
+        Strict resolution requires the candidate to exist.
+
+        >>> with tempfile.TemporaryDirectory() as temp:
+        ...     base = Path(temp) / "base"
+        ...     base.mkdir()
+        ...     is_within(base, base / "missing")
+        Traceback (most recent call last):
+        ...
+        FileNotFoundError: ...
+
+        ``strict`` must be a bool.
+
+        >>> with tempfile.TemporaryDirectory() as temp:
+        ...     base = Path(temp)
+        ...     is_within(base, base, strict=1)
+        Traceback (most recent call last):
+        ...
+        TypeError: strict must be a bool
+        >>>
+
+    """
+    if not isinstance(strict, bool):
+        raise TypeError("strict must be a bool")
+
+    root = Path(root).resolve(strict=True)
+    candidate = Path(candidate).resolve(strict=True)
+
+    try:
+        candidate.relative_to(root)
+        return bool(candidate != root) if not strict else True
+    except ValueError:
+        return False
+
+
+def _contained_pkg_file(
+    pkg: Distribution,
+    rel_path: PackagePath,
+    *,
+    trusted_install_root: Union[Path, None] = None,
+) -> Union[Path, None]:
+    """Return a file's resolved path only if it stays inside the trusted root.
+
+    The candidate is obtained with `pkg.locate_file(rel_path)` and resolved
+    strictly, so it must exist and symlinks are followed before containment is
+    checked. A candidate whose resolved path is outside the root, is the root
+    itself, or is not a regular file returns `None`. Lookup and path
+    resolution errors also fail closed.
+
+    `rel_path` is assumed to come from the distribution's file inventory;
+    this function checks containment, not whether the inventory is authentic.
+    A malicious inventory could still name another file _inside_ the trusted
+    root. The default root is inferred by `_pkg_trusted_root`; pass
+    `trusted_install_root` to override it.
+
+    Not part of the public API.
+
+    Returns:
+        The resolved candidate path if it is a regular file contained by the
+        root; otherwise `None`.
+
+    E.g.,
+        Set up a small fake distribution whose paths are rooted in a temporary
+        directory:
+
+        A regular file inside the root is returned:
+
+        >>> from pathlib import Path
+        >>> from tempfile import TemporaryDirectory
+        >>> from types import SimpleNamespace
+        >>> class _DemoDistribution:
+        ...     def __init__(self, metadata_path, paths):
+        ...         self._path = metadata_path
+        ...         self.paths = paths
+        ...     def locate_file(self, rel_path):
+        ...         return self.paths[str(rel_path)]
+        >>>
+        >>> with TemporaryDirectory() as tmp:
+        ...     base = Path(tmp)
+        ...     root = base / "site-packages"
+        ...     root.mkdir()
+        ...     info = root / "example-1.0.dist-info"
+        ...     info.mkdir()
+        ...     license_file = root / "example" / "LICENSE"
+        ...     license_file.parent.mkdir()
+        ...     _ = license_file.write_text("license", encoding="utf-8")
+        ...     pkg = _DemoDistribution(info, {"LICENSE": license_file})
+        ...     _contained_pkg_file(pkg, "LICENSE") == license_file.resolve()
+        True
+        >>>
+
+        A path outside the inferred root is rejected:
+
+        >>> with TemporaryDirectory() as tmp:
+        ...     base = Path(tmp)
+        ...     root = base / "site-packages"
+        ...     root.mkdir()
+        ...     info = root / "example.dist-info"
+        ...     info.mkdir()
+        ...     outside = base / "outside.txt"
+        ...     _ = outside.write_text("not included", encoding="utf-8")
+        ...     pkg = _DemoDistribution(info, {"outside": outside})
+        ...     _contained_pkg_file(pkg, "outside")
+        >>>
+
+        A missing file, a directory, and the root itself are not returned:
+
+        >>> with TemporaryDirectory() as tmp:
+        ...     root = Path(tmp)
+        ...     info = root / "example.dist-info"
+        ...     info.mkdir()
+        ...     folder = root / "folder"
+        ...     folder.mkdir()
+        ...     pkg = _DemoDistribution(
+        ...         info,
+        ...         {"missing": root / "missing", "folder": folder, "root": root},
+        ...     )
+        ...     (
+        ...         _contained_pkg_file(pkg, "missing"),
+        ...         _contained_pkg_file(pkg, "folder"),
+        ...         _contained_pkg_file(pkg, "root"),
+        ...     )
+        (None, None, None)
+        >>>
+
+        If no root can be established, lookup is skipped and ``None`` is
+        returned:
+
+        >>> _contained_pkg_file(SimpleNamespace(), "LICENSE")
+        >>>
+
+    """
+    root = _pkg_trusted_root(pkg, trusted_install_root)
+    if root is None:
+        return None
+    try:
+        # Resolve the located file so symlinks are included in the check.
+        candidate = Path(str(pkg.locate_file(rel_path))).resolve(strict=True)
+        candidate.relative_to(root)
+        if candidate == root or not candidate.is_file():
+            return None
+        return candidate
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
 def _filter_pkg_included_files(
     pkg: Distribution, file_names_rgx: str
 ) -> set[str]:
@@ -771,12 +1127,14 @@ def _filter_pkg_included_files(
     Attempt to find the set of package's matching files included on-disk.
 
     Matching pathstrings are returned as relative paths to the package on-disk.
+
+    Not part of the public API.
     """
     matched_rel_paths = _filter_pkg_included_paths(pkg, file_names_rgx)
     included_files_set: set[str] = set()
     for rel_path in matched_rel_paths:
-        abs_path = Path(str(pkg.locate_file(rel_path)))
-        if not abs_path.is_file():
+        abs_path = _contained_pkg_file(pkg, rel_path)
+        if not abs_path or not abs_path.is_file():
             continue  # pragma: no cover
         included_file = str(rel_path)
         included_files_set.add(included_file)
@@ -787,6 +1145,108 @@ def _filter_pkg_included_files(
 def _get_pkg_license_texts_from_disk(
     pkg: Distribution, filelist: Union[list[Union[str, None]], None] = None
 ) -> Union[list[Union[str, None]], None]:
+    """Read license-file contents listed for a package.
+
+    Each truthy entry in `filelist` is passed to
+    :func:`_get_pkg_included_file` with `pkg`. The returned text is included
+    only when that helper also returns a truthy file handle. Entries that are
+    `None` or otherwise falsey are skipped. The order of successful entries
+    is preserved, and duplicate entries are not removed.
+
+    Not part of the public API.
+
+    Args:
+        pkg: Distribution whose included files are queried.
+        filelist: License-file names to read, or `None`. A falsey value
+            (including an empty list) means no file list was supplied.
+
+    Returns:
+        A list containing the text for each listed file with a truthy file
+        handle. The list may be empty if `filelist` is truthy but none of its
+        entries produce a truthy handle. Returns `None` when `filelist` is
+        falsey. A returned text value may itself be `None` if the helper
+        returns a truthy handle with `None` text.
+
+    Raises:
+        Any exception raised by :func:`_get_pkg_included_file` is propagated.
+
+    E.g.,
+        These doctests replace the file-reading helper so they do not depend
+        on a real installed distribution or filesystem.
+
+        A successful lookup contributes its text; a missing file and falsey
+        names do not:
+
+        >>> from unittest.mock import patch
+        >>> pkg = object()
+        >>> requested = []
+        >>> def lookup(_pkg, filename):
+        ...     requested.append(filename)
+        ...     if filename == "missing":
+        ...         return None, None
+        ...     return object(), f"text:{filename}"
+        >>> with patch.dict(
+        ...     _get_pkg_license_texts_from_disk.__globals__,
+        ...     {"_get_pkg_included_file": lookup},
+        ... ):
+        ...     _get_pkg_license_texts_from_disk(
+        ...         pkg, ["LICENSE", None, "", "missing", "NOTICE"]
+        ...     )
+        ['text:LICENSE', 'text:NOTICE']
+        >>> requested
+        ['LICENSE', 'missing', 'NOTICE']
+        >>>
+
+        A falsey file list returns ``None`` without needing to read files:
+
+        >>> with patch.dict(
+        ...     _get_pkg_license_texts_from_disk.__globals__,
+        ...     {"_get_pkg_included_file": lambda *_: (_ for _ in ()).throw(
+        ...         AssertionError("unexpected file lookup")
+        ...     )},
+        ... ):
+        ...     _get_pkg_license_texts_from_disk(pkg, [])
+        >>> with patch.dict(
+        ...     _get_pkg_license_texts_from_disk.__globals__,
+        ...     {"_get_pkg_included_file": lambda *_: (_ for _ in ()).throw(
+        ...         AssertionError("unexpected file lookup")
+        ...     )},
+        ... ):
+        ...     _get_pkg_license_texts_from_disk(pkg, None)
+        >>> _get_pkg_license_texts_from_disk(pkg, []) is None
+        True
+        >>>
+
+        A truthy file list with no successful lookups returns an empty list:
+
+        >>> with patch.dict(
+        ...     _get_pkg_license_texts_from_disk.__globals__,
+        ...     {"_get_pkg_included_file": lambda *_: (None, "ignored")},
+        ... ):
+        ...     _get_pkg_license_texts_from_disk(pkg, ["missing"])
+        []
+
+        Duplicate names are looked up and retained in order:
+
+        >>> with patch.dict(
+        ...     _get_pkg_license_texts_from_disk.__globals__,
+        ...     {"_get_pkg_included_file": lambda _pkg, name: (object(), name)},
+        ... ):
+        ...     _get_pkg_license_texts_from_disk(pkg, ["LICENSE", "LICENSE"])
+        ['LICENSE', 'LICENSE']
+
+        A truthy file handle causes its text to be appended even when that
+        text is ``None``:
+
+        >>> with patch.dict(
+        ...     _get_pkg_license_texts_from_disk.__globals__,
+        ...     {"_get_pkg_included_file": lambda *_: (object(), None)},
+        ... ):
+        ...     _get_pkg_license_texts_from_disk(pkg, ["LICENSE"])
+        [None]
+        >>>
+
+    """
     if filelist:
         license_texts = []
         for a_license_file in filelist:
@@ -822,10 +1282,12 @@ def find_license_from_classifier(classifiers: list[str]) -> list[str]:
 
 def select_license_by_source(
     from_source: FromArg,
-    license_classifier: list[str],
+    license_classifier: list[str],  # morally should be SetLike
     license_meta: str,
-    license_expression: str,
-) -> set[str]:
+    license_expression: str,  # morally should be Optional[SPDX-Like]
+) -> set[
+    str
+]:  # morally should be Union[set[Union[SPDX-Like, str]], set[str], set[SPDX-like]]
     """Select license identifiers from the sources enabled by `from_source`.
 
     Expression and metadata values are included only when nonempty and not
@@ -836,8 +1298,9 @@ def select_license_by_source(
     `FromArg.EXPRESSION` selects the expression source,
     `FromArg.CLASSIFIER` selects the classifier source, and
     `FromArg.META` selects the metadata source. `FromArg.MIXED` selects
-    all three. `FromArg.ALL` selects the expression source and selects
-    classifier and metadata sources when their inputs are nonempty.
+    the expression source and/or selects classifier and metadata sources
+    when their inputs are nonempty (this is the current default for v6).
+    `FromArg.ALL` selects all three simultaneously (even when empty).
 
     If no identifiers are selected, the result is `{LICENSE_UNKNOWN}`.
 
@@ -863,7 +1326,7 @@ def select_license_by_source(
         ... ) == {"MIT"}
         True
         >>> select_license_by_source(
-        ...     FromArg.META, [], "", "MIT"
+        ...     FromArg.META, [], "MIT", None,
         ... ) == {"MIT"}
         True
         >>> select_license_by_source(
@@ -882,8 +1345,8 @@ def select_license_by_source(
         Classifier selection, including the ``ALL`` nonempty-input condition:
 
         >>> select_license_by_source(
-        ...     FromArg.CLASSIFIER, ["MIT", "Apache-2.0"], "", ""
-        ... ) == {"MIT", "Apache-2.0"}
+        ...     FromArg.CLASSIFIER, ["MIT License", "Apache-2.0"], "", ""
+        ... ) == {"MIT License", "Apache-2.0"}
         True
         >>> select_license_by_source(
         ...     FromArg.MIXED, ["MIT"], "", ""

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import email
+import json
 import os
 import re
 import sys
@@ -325,7 +326,7 @@ class TestGetLicenses(CommandLineTestCase):
         # TODO (maybe black)
         # self.assertIn(license_notation_as_expression, license_columns)
 
-    def test_from_all(self) -> None:
+    def test_from_all(self) -> None:  # this test is known to be fragile
         from_args = ["--from=all"]
         args = self.parser.parse_args(from_args)
         output_fields = get_output_fields(args)
@@ -348,7 +349,7 @@ class TestGetLicenses(CommandLineTestCase):
             [row[index_license_expression] for row in table.rows]
         )
 
-        for license_name in ("PSF-2.0", "MIT", "Apache-2.0"):
+        for license_name in ("Python-2.0.1", "MIT", "Apache-2.0"):
             with self.subTest(license=license_name):
                 self.assertIn(
                     license_name,
@@ -370,7 +371,7 @@ class TestGetLicenses(CommandLineTestCase):
                     f"'{license_class}' in: {license_classifier} "
                     "(specifically testing in classifiers)",
                 )
-        for license_express in ("BSD-2-Clause", "MIT"):
+        for license_express in ("PSF-2.0", "BSD-2-Clause", "MIT"):
             self.assertIn(license_express, license_expression)
             with self.subTest(license=license_express):
                 self.assertIn(
@@ -758,6 +759,26 @@ class TestGetLicenses(CommandLineTestCase):
         warn_string = create_warn_string(args)
         self.assertIn("best paired with --format=json", warn_string)
 
+    def test_with_license_file_reads_license_text(self) -> None:
+        # The singular flag reads the license text, like --with-license-files
+        args = self.parser.parse_args(
+            ["--with-license-file", "--format=json", "--packages=pluggy"]
+        )
+        output = json.loads(create_output_string(args))
+        self.assertEqual(len(output), 1)
+        license_text = output[0]["LicenseText"]
+        self.assertIsInstance(license_text, str)
+        self.assertIn("Copyright", license_text)
+
+    def test_with_license_file_plain_keeps_text_whole(self) -> None:
+        args = self.parser.parse_args(
+            ["--with-license-file", "--no-license-path", "--packages=pluggy"]
+        )
+        table = create_licenses_table(args, get_output_fields(args))
+        license_text = table.rows[0][-1]
+        self.assertIn("Copyright", license_text)
+        self.assertNotIn(", ".join("Copyright"), license_text)
+
     def test_ignore_packages(self) -> None:
         ignore_pkg_name = "prettytable"
         ignore_packages_args = [
@@ -1115,6 +1136,16 @@ class TestGetLicenses(CommandLineTestCase):
         self.assertIn(
             "using --with-authors and --with-urls will be ignored.",
             warn_string,
+        )
+
+    def test_scope_group_description_names_the_package(self) -> None:
+        # XXX: access to private API
+        descriptions = [
+            group.description for group in self.parser._action_groups
+        ]
+        self.assertIn(
+            f"Options to fine-tune source of packages {piplicenses.__pkgname__} will consider.",
+            descriptions,
         )
 
     def test_output_colored_normal(self) -> None:
@@ -2068,6 +2099,41 @@ class CommandLineSmokeTests(TestEdges):
         ):
             table = create_licenses_table(args, ["LicenseFiles"])
         self.assertEqual(table.rows, [["LICENSE.txt"]])
+
+    def test_singular_and_plural_license_fields_use_own_sources(
+        self,
+    ) -> None:
+        """Singular fields read the legacy scalars, plural the v6 lists."""
+        packages = [
+            {
+                "license_file": "LEGACY_LICENSE",
+                "license_text": "legacy license text",
+                "license_files": ["COPYING", "LICENSE"],
+                "license_texts": ["first text", "second text"],
+            }
+        ]
+        fields = ["LicenseFile", "LicenseText", "LicenseFiles", "LicenseTexts"]
+        for format_ in ("json", "plain"):
+            with self.subTest(format_=format_):
+                args = create_parser().parse_args([f"--format={format_}"])
+                with patch(
+                    "piplicenses.output.tables.get_packages",
+                    return_value=packages,
+                ):
+                    table = create_licenses_table(args, fields)
+                single_file, single_text, plural_files, plural_texts = (
+                    table.rows[0]
+                )
+                self.assertEqual(single_file, "LEGACY_LICENSE")
+                self.assertEqual(single_text, "legacy license text")
+                if format_ == "json":
+                    self.assertEqual(plural_files, ["COPYING", "LICENSE"])
+                    self.assertEqual(
+                        plural_texts, ["first text", "second text"]
+                    )
+                else:
+                    self.assertEqual(plural_files, "COPYING, LICENSE")
+                    self.assertEqual(plural_texts, "first text, second text")
 
     def test_license_names_are_sorted(self) -> None:
         """Keep the order of several licenses stable between runs (GHI #104)."""
