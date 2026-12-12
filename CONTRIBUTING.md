@@ -56,8 +56,8 @@ block-beta
 
 ## Implementation and testing
 
-* `pip-licenses` always measures code coverage for code quality. If you implement a new feature, please also write unit test in [test\_piplicenses.py](https://github.com/raimon49/pip-licenses/blob/master/test_piplicenses.py).
-    * Tests can be run with `make test` .
+* `pip-licenses` always measures code coverage for code quality. If you implement a new feature, please also write new unit tests in `tests/` (caveat: historically these have gone in [test\_piplicenses.py](https://github.com/raimon49/pip-licenses/blob/master/test_piplicenses.py).
+    * Tests can be run directly with `make test` (or as mentioned, `make local-ci-check` for end-to-end).
 * Code conventions follow the [PEP 8](https://www.python.org/dev/peps/pep-0008/).
     * You can lint the code by running `make lint` .
     * You can try automated formatting the code by running `make update-style` .
