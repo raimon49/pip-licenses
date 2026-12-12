@@ -1153,27 +1153,29 @@ def _filter_pkg_included_files(
 def _get_declared_license_texts(
     pkg: Distribution, filelist: Union[list[Union[str, None]], None]
 ) -> Union[list[Union[str, None]], None]:
-    """Match License-File entries relative to the wheel's licenses directory."""
+    """Prefer licenses/ over the .dist-info root for each declaration."""
     if not filelist:
         return None
 
     paths = {
-        "/".join(path.parts[2:]): path
+        "/".join(path.parts[1:]): path
         for path in pkg.files or ()
-        if len(path.parts) >= 3
-        and path.parts[0].endswith(".dist-info")
-        and path.parts[1] == "licenses"
+        if len(path.parts) >= 2 and path.parts[0].endswith(".dist-info")
     }
-    if not paths:
-        # Older wheels may store licenses directly in .dist-info.
+    if not any(key.startswith("licenses/") for key in paths):
+        # Preserve the legacy search for distributions without licenses/.
         return _get_pkg_license_texts_from_disk(pkg, filelist)
 
     texts: list[Union[str, None]] = []
     for name in filelist:
-        if name and name in paths:
-            filename, text = _read_pkg_included_file(pkg, [paths[name]])
-            if filename:
-                texts.append(text)
+        if not name:
+            continue
+        candidates = (
+            paths[key] for key in (f"licenses/{name}", name) if key in paths
+        )
+        filename, text = _read_pkg_included_file(pkg, candidates)
+        if filename:
+            texts.append(text)
     return texts
 
 
