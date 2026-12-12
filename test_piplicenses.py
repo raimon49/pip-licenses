@@ -622,13 +622,18 @@ class TestGetLicenses(CommandLineTestCase):
                 "vendor/lib/LICENSE": "vendored",
                 "LICENSE": "main",
                 "vendor/dep/LICENSE-MIT": "dependency",
+                "NOTICE": "notice",
             }
             records = []
             for name, text in files.items():
-                path = info / "licenses" / name
+                folder = info if name == "NOTICE" else info / "licenses"
+                path = folder / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding="utf-8")
-                records.append(f"{info.name}/licenses/{name},,\n")
+                records.append(f"{path.relative_to(tmp).as_posix()},,\n")
+            # Prefer the modern path when both copies exist.
+            (info / "LICENSE").write_text("legacy", encoding="utf-8")
+            records.append(f"{info.name}/LICENSE,,\n")
             (info / "RECORD").write_text("".join(records), encoding="utf-8")
             (info / "METADATA").write_text(
                 "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
