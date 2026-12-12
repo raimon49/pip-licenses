@@ -98,7 +98,11 @@ else:  # WIP DO NOT RELEASE 6.1 with this
 
 # GHI-81 -- EXPERIMENTAL exact import module subject to change
 from piplicenses.cli.config import Configuration
-from piplicenses.core import _filter_string
+from piplicenses.core import (
+    _filter_string,
+    extract_authors,
+    extract_maintainers,
+)
 from piplicenses.output.tables import _handle_multiple_value_field
 
 if TYPE_CHECKING:  # TODO: refactor to bridge module for PEP-749 changes
@@ -2945,6 +2949,75 @@ def test_extract_homepage_project_uprl_fallback_capitalisation() -> None:
     assert "homepage" == extract_homepage(metadata=metadata)
 
     metadata.get_all.assert_called_once_with("Project-URL", [])
+
+
+def test_extract_authors_and_maintainers_from_multiple_emails() -> None:
+    metadata = email.message_from_string(
+        "Author-email: Alice <alice@example.com>, bob@example.com\n"
+        'Maintainer-email: "Doe, Jane" <jane@example.com>, Dan <dan@x.org>\n'
+    )
+
+    assert ["Alice", "bob@example.com"] == extract_authors(metadata)
+    assert ["Dan", "Doe, Jane"] == extract_maintainers(metadata)
+
+    # values the address parser cannot read are kept as before
+    unreadable = email.message_from_string(
+        "Author-email: Name Only\n"
+        "Author-email: Carol Ray <carol@example.com>,\n"
+        "Maintainer-email: Eve <eve@x.org> Finn <finn@x.org>\n"
+    )
+
+    assert ["Carol Ray", "Name Only"] == extract_authors(unreadable)
+    assert ["Eve"] == extract_maintainers(unreadable)
+
+    # older Pythons without the strict address parser read these as two
+    # entries; one entry per comma keeps every Python on the legacy result
+    missing_comma = email.message_from_string(
+        "Author-email: alice@example.com <bob@example.com>\n"
+        "Maintainer-email: Eve <eve@x.org> Finn <finn@x.org>\n"
+    )
+
+    assert ["alice@example.com"] == extract_authors(missing_comma)
+    assert ["Eve"] == extract_maintainers(missing_comma)
+
+
+def test_extract_authors_and_maintainers_when_parser_raises() -> None:
+    # comments nested this deep raise RecursionError in getaddresses on
+    # every supported Python; the legacy result is kept instead
+    nested = "(" * 1000 + ")" * 1000
+    metadata = email.message_from_string(
+        f"Author-email: Ann <ann@example.com>, {nested}bob@example.com\n"
+        f"Maintainer-email: Dan <dan@x.org>, {nested}eve@x.org\n"
+    )
+
+    assert ["Ann"] == extract_authors(metadata)
+    assert ["Dan"] == extract_maintainers(metadata)
+
+
+def test_extract_authors_and_maintainers_with_bare_addresses() -> None:
+    metadata = email.message_from_string(
+        "Author-email: alice@example.com, Bob <bob@example.com>\n"
+        "Maintainer-email: carol@example.com, dan@example.com\n"
+    )
+
+    assert ["Bob", "alice@example.com"] == extract_authors(metadata)
+    assert ["carol@example.com", "dan@example.com"] == extract_maintainers(
+        metadata
+    )
+
+
+def test_extract_authors_and_maintainers_sorted_without_duplicates() -> None:
+    metadata = email.message_from_string(
+        "Author: Zed\n"
+        "Author-email: Zed <zed@x.org>, Amy <amy@x.org>, amy@x.org\n"
+        "Author-email: Amy <amy@x.org>\n"
+        "Maintainer: Zed\n"
+        "Maintainer-email: Zed <a@x.org>, Amy <a@x.org>\n"
+        "Maintainer-email: Zed <zed@x.org>\n"
+    )
+
+    assert ["Amy", "Zed", "amy@x.org"] == extract_authors(metadata)
+    assert ["Amy", "Zed"] == extract_maintainers(metadata)
 
 
 def test_pyproject_toml_args_parsed_correctly() -> None:
