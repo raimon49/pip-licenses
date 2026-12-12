@@ -34,6 +34,7 @@ To be documented.
 
 from collections import Counter
 from collections.abc import (
+    Callable,
     Iterator,
     Sequence,
 )
@@ -56,6 +57,7 @@ from . import (
     DEFAULT_OUTPUT_FIELDS,
     DYNAMIC_FIELD_NAMES,
     FIELDS_TO_METADATA_KEYS,
+    LEGACY_TOKEN,
     LICENSE_UNKNOWN,
     SUMMARY_FIELD_NAMES,
     __pkgname__,  # noqa: F401 -- Re-export as part of data API
@@ -176,6 +178,169 @@ def _handle_multiple_value_field(
     )
 
 
+# The package information mapping yielded by piplicenses.core.get_packages
+# See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+_PackageInfo = dict[
+    str, Union[str, list[str], dict[str, Union[str, list[str], None]]]
+]
+
+
+def _format_license_field(
+    args: Configuration,
+    pkg: _PackageInfo,
+) -> Union[
+    SetLike, str, None
+]:  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+    """Format the "License" field from the sources selected by `--from`.
+
+    The selected license names are sorted and joined with `"; "`.
+    """
+    if not args or not pkg:
+        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
+        # raise the alarm the caller has a BUG
+        raise ValueError("[CWE-1287] args and pkg may not be Falsey.")
+    license_set = select_license_by_source(
+        args.from_,
+        cast(list[str], pkg["license_classifier"]),
+        cast(str, pkg["license_metadata"]),
+        cast(str, pkg["license_expression"]),
+    )
+    _sorted_license_set = sorted(license_set) if license_set else []
+    # A list, not a set, to keep the sorted order (GHI #104)
+    _normalized_license_list = [
+        normal_item
+        for normal_item in _sorted_license_set
+        if normal_item is not None
+    ]
+    _multi_license_delimiter = (
+        f"{LEGACY_TOKEN} "  # token delimited with extra space
+    )
+    return _multi_license_delimiter.join(_normalized_license_list)
+
+
+def _format_license_classifier_field(pkg: _PackageInfo) -> str:
+    """Format the "License-Classifier" field (sorted, `"; "` delimited)."""
+    return "; ".join(sorted(pkg["license_classifier"])) or LICENSE_UNKNOWN
+
+
+def _format_license_expression_field(pkg: _PackageInfo) -> str:
+    """Format the "License-Expression" field."""
+    return cast(str, pkg["license_expression"]) or LICENSE_UNKNOWN
+
+
+def _format_license_metadata_field(pkg: _PackageInfo) -> str:
+    """Format the "License-Metadata" field."""
+    return cast(str, pkg["license_metadata"]) or LICENSE_UNKNOWN
+
+
+# Formatters for the "License-*" fields that show a single license source.
+# New license sources can be supported by adding an entry here.
+_LICENSE_SOURCE_FIELD_FORMATTERS: dict[str, Callable[[_PackageInfo], str]] = {
+    "License-Classifier": _format_license_classifier_field,
+    "License-Expression": _format_license_expression_field,
+    "License-Metadata": _format_license_metadata_field,
+}
+
+
+def _is_package_attribute_field(field: str, pkg: _PackageInfo) -> bool:
+    """Tell if `field` can be read from `pkg` by its lowercase name."""
+    return (field.lower() in pkg) or (hasattr(pkg, field.lower()))
+
+
+def _format_package_attribute_field(field: str, pkg: _PackageInfo) -> str:
+    """Format a field read directly from `pkg` by its lowercase name."""
+    return cast(str, pkg[field.lower()])
+
+
+def _is_legacy_license_scalar_field(field: str) -> bool:
+    """Tell if `field` is a singular v6.0 license field (legacy scalar).
+
+    The singular v6.0 compatibility output uses the legacy scalar.
+    WILL RETURN False unconditionally in v6.1+
+    """
+    return (field in ("LicenseFile", "LicenseText")) and (
+        "6.0." in __version__
+    )
+
+
+def _format_legacy_license_scalar_field(field: str, pkg: _PackageInfo) -> str:
+    """Format a singular v6.0 license field from its legacy scalar.
+
+    WILL be REMOVED in v6.1+
+    """
+    return cast(str, pkg[FIELDS_TO_METADATA_KEYS[field]])
+
+
+def _format_dynamic_field_value(
+    args: Configuration,
+    field: str,  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+    value: Union[str, list[str], dict[str, Union[str, list[str], None]]],
+) -> Union[str, list[str]]:
+    """Format the non-empty value of a dynamic (v6) field for the format.
+
+    HTML gets a `<ul>` list, JSON and plain-vertical get a list, and the
+    other formats get a `", "` delimited string (or the legacy string as is).
+    """
+    _value_as_list = cast(
+        list[str],
+        _handle_multiple_value_field(
+            key=field,
+            value=cast(Iterator[str], [*value]),
+        ),
+    )
+    if args.format_ is FormatArg.HTML:
+        return wrap_ul(_value_as_list)
+    if args.format_ in (
+        FormatArg.JSON,
+        FormatArg.PLAIN_VERTICAL,
+    ):  # Prototype
+        return _value_as_list
+    if not isinstance(value, str):
+        return ", ".join(_value_as_list)
+    return cast(str, value)
+
+
+def _format_mapped_metadata_field(
+    args: Configuration, field: str, pkg: _PackageInfo
+) -> Union[str, list[str]]:
+    """Format a field through FIELDS_TO_METADATA_KEYS.
+
+    Fields that are not mapped, missing from `pkg` or empty become
+    `LICENSE_UNKNOWN`.
+    """
+    if not args or not field:
+        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
+        # raise the alarm the caller has a BUG
+        raise ValueError("[CWE-1287] field and args may not be Falsey.")
+    if (field not in FIELDS_TO_METADATA_KEYS) or (
+        FIELDS_TO_METADATA_KEYS[field] not in pkg
+    ):  # Unknown value (e.g. custom/future fields)
+        return LICENSE_UNKNOWN
+    value = pkg[FIELDS_TO_METADATA_KEYS[field]]
+    if not value:  # invalid value (e.g. None)
+        return LICENSE_UNKNOWN
+    if field in DYNAMIC_FIELD_NAMES:
+        return _format_dynamic_field_value(args, field, value)
+    return cast(str, value)
+
+
+def _format_field(
+    args: Configuration, field: str, pkg: _PackageInfo
+) -> Union[
+    SetLike, str, None
+]:  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+    """Format the value of one output `field` for one package `pkg`."""
+    if field == "License":
+        return _format_license_field(args, pkg)
+    if field in _LICENSE_SOURCE_FIELD_FORMATTERS:
+        return _LICENSE_SOURCE_FIELD_FORMATTERS[field](pkg)
+    if _is_package_attribute_field(field, pkg):
+        return _format_package_attribute_field(field, pkg)
+    if _is_legacy_license_scalar_field(field):
+        return _format_legacy_license_scalar_field(field, pkg)
+    return _format_mapped_metadata_field(args, field, pkg)
+
+
 # TODO: change to accept set-like (instead of "; " delim string)
 def create_licenses_table(
     args: Configuration,
@@ -184,84 +349,9 @@ def create_licenses_table(
     table = factory_styled_table_with_args(args, output_fields)
 
     for pkg in get_packages(args):
-        row: list[Union[str, list[str]]] = []
-        for field in output_fields:
-            if field == "License":
-                license_set = select_license_by_source(
-                    args.from_,
-                    cast(list[str], pkg["license_classifier"]),
-                    cast(str, pkg["license_metadata"]),
-                    cast(str, pkg["license_expression"]),
-                )
-                _sorted_license_set = (
-                    sorted(license_set) if license_set else []
-                )
-                # A list, not a set, to keep the sorted order (GHI #104)
-                _normalized_license_list = [
-                    normal_item
-                    for normal_item in _sorted_license_set
-                    if normal_item is not None
-                ]
-                license_str = "; ".join(_normalized_license_list)
-                row.append(license_str)
-            elif field == "License-Classifier":
-                row.append(
-                    "; ".join(sorted(pkg["license_classifier"]))
-                    or LICENSE_UNKNOWN
-                )
-            elif field == "License-Expression":
-                row.append(
-                    cast(str, pkg["license_expression"]) or LICENSE_UNKNOWN
-                )
-            elif field == "License-Metadata":
-                row.append(
-                    cast(str, pkg["license_metadata"]) or LICENSE_UNKNOWN
-                )
-            elif (field.lower() in pkg) or (hasattr(pkg, field.lower())):
-                row.append(cast(str, pkg[field.lower()]))
-            elif (field in ("LicenseFile", "LicenseText")) and (
-                "6.0." in __version__
-            ):
-                # The singular v6.0 compatibility output uses the legacy
-                # scalar. WILL be REMOVED in v6.1+
-                row.append(cast(str, pkg[FIELDS_TO_METADATA_KEYS[field]]))
-            else:
-                if (field in FIELDS_TO_METADATA_KEYS) and (
-                    FIELDS_TO_METADATA_KEYS[field] in pkg
-                ):
-                    value = pkg[FIELDS_TO_METADATA_KEYS[field]]
-                    if value:
-                        if field in DYNAMIC_FIELD_NAMES:
-                            _value_as_list = cast(
-                                list[str],
-                                _handle_multiple_value_field(
-                                    key=field,
-                                    value=cast(Iterator[str], [*value]),
-                                ),
-                            )
-                            if args.format_ is FormatArg.HTML:
-                                row.append(
-                                    wrap_ul(_value_as_list),
-                                )
-                            elif args.format_ in (
-                                FormatArg.JSON,
-                                FormatArg.PLAIN_VERTICAL,
-                            ):  # Prototype
-                                row.append(
-                                    _value_as_list,
-                                )
-                            else:
-                                if not isinstance(value, str):
-                                    row.append(", ".join(_value_as_list))
-                                else:
-                                    row.append(cast(str, value))
-                        else:
-                            row.append(cast(str, value))
-                    else:  # invalid value (e.g. None)
-                        row.append(LICENSE_UNKNOWN)
-                else:  # Unknown value (e.g. custom/future fields)
-                    row.append(LICENSE_UNKNOWN)
-
+        row: list[Union[SetLike, str, None]] = [
+            _format_field(args, field, pkg) for field in output_fields
+        ]
         table.add_row(row)
 
     return table
