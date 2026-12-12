@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import email
+import json
 import os
 import re
 import sys
@@ -97,7 +98,11 @@ else:  # WIP DO NOT RELEASE 6.1 with this
 
 # GHI-81 -- EXPERIMENTAL exact import module subject to change
 from piplicenses.cli.config import Configuration
-from piplicenses.core import _filter_string
+from piplicenses.core import (
+    _filter_string,
+    extract_authors,
+    extract_maintainers,
+)
 from piplicenses.output.tables import _handle_multiple_value_field
 
 if TYPE_CHECKING:  # TODO: refactor to bridge module for PEP-749 changes
@@ -321,7 +326,7 @@ class TestGetLicenses(CommandLineTestCase):
         # TODO (maybe black)
         # self.assertIn(license_notation_as_expression, license_columns)
 
-    def test_from_all(self) -> None:
+    def test_from_all(self) -> None:  # this test is known to be fragile
         from_args = ["--from=all"]
         args = self.parser.parse_args(from_args)
         output_fields = get_output_fields(args)
@@ -344,7 +349,7 @@ class TestGetLicenses(CommandLineTestCase):
             [row[index_license_expression] for row in table.rows]
         )
 
-        for license_name in ("PSF-2.0", "MIT", "Apache-2.0"):
+        for license_name in ("Python-2.0.1", "MIT", "Apache-2.0"):
             with self.subTest(license=license_name):
                 self.assertIn(
                     license_name,
@@ -366,7 +371,7 @@ class TestGetLicenses(CommandLineTestCase):
                     f"'{license_class}' in: {license_classifier} "
                     "(specifically testing in classifiers)",
                 )
-        for license_express in ("BSD-2-Clause", "MIT"):
+        for license_express in ("PSF-2.0", "BSD-2-Clause", "MIT"):
             self.assertIn(license_express, license_expression)
             with self.subTest(license=license_express):
                 self.assertIn(
@@ -754,6 +759,26 @@ class TestGetLicenses(CommandLineTestCase):
         warn_string = create_warn_string(args)
         self.assertIn("best paired with --format=json", warn_string)
 
+    def test_with_license_file_reads_license_text(self) -> None:
+        # The singular flag reads the license text, like --with-license-files
+        args = self.parser.parse_args(
+            ["--with-license-file", "--format=json", "--packages=pluggy"]
+        )
+        output = json.loads(create_output_string(args))
+        self.assertEqual(len(output), 1)
+        license_text = output[0]["LicenseText"]
+        self.assertIsInstance(license_text, str)
+        self.assertIn("Copyright", license_text)
+
+    def test_with_license_file_plain_keeps_text_whole(self) -> None:
+        args = self.parser.parse_args(
+            ["--with-license-file", "--no-license-path", "--packages=pluggy"]
+        )
+        table = create_licenses_table(args, get_output_fields(args))
+        license_text = table.rows[0][-1]
+        self.assertIn("Copyright", license_text)
+        self.assertNotIn(", ".join("Copyright"), license_text)
+
     def test_ignore_packages(self) -> None:
         ignore_pkg_name = "prettytable"
         ignore_packages_args = [
@@ -1111,6 +1136,16 @@ class TestGetLicenses(CommandLineTestCase):
         self.assertIn(
             "using --with-authors and --with-urls will be ignored.",
             warn_string,
+        )
+
+    def test_scope_group_description_names_the_package(self) -> None:
+        # XXX: access to private API
+        descriptions = [
+            group.description for group in self.parser._action_groups
+        ]
+        self.assertIn(
+            f"Options to fine-tune source of packages {piplicenses.__pkgname__} will consider.",
+            descriptions,
         )
 
     def test_output_colored_normal(self) -> None:
@@ -2065,6 +2100,41 @@ class CommandLineSmokeTests(TestEdges):
             table = create_licenses_table(args, ["LicenseFiles"])
         self.assertEqual(table.rows, [["LICENSE.txt"]])
 
+    def test_singular_and_plural_license_fields_use_own_sources(
+        self,
+    ) -> None:
+        """Singular fields read the legacy scalars, plural the v6 lists."""
+        packages = [
+            {
+                "license_file": "LEGACY_LICENSE",
+                "license_text": "legacy license text",
+                "license_files": ["COPYING", "LICENSE"],
+                "license_texts": ["first text", "second text"],
+            }
+        ]
+        fields = ["LicenseFile", "LicenseText", "LicenseFiles", "LicenseTexts"]
+        for format_ in ("json", "plain"):
+            with self.subTest(format_=format_):
+                args = create_parser().parse_args([f"--format={format_}"])
+                with patch(
+                    "piplicenses.output.tables.get_packages",
+                    return_value=packages,
+                ):
+                    table = create_licenses_table(args, fields)
+                single_file, single_text, plural_files, plural_texts = (
+                    table.rows[0]
+                )
+                self.assertEqual(single_file, "LEGACY_LICENSE")
+                self.assertEqual(single_text, "legacy license text")
+                if format_ == "json":
+                    self.assertEqual(plural_files, ["COPYING", "LICENSE"])
+                    self.assertEqual(
+                        plural_texts, ["first text", "second text"]
+                    )
+                else:
+                    self.assertEqual(plural_files, "COPYING, LICENSE")
+                    self.assertEqual(plural_texts, "first text, second text")
+
     def test_license_names_are_sorted(self) -> None:
         """Keep the order of several licenses stable between runs (GHI #104)."""
         args = create_parser().parse_args(["--from=all"])
@@ -2879,6 +2949,75 @@ def test_extract_homepage_project_uprl_fallback_capitalisation() -> None:
     assert "homepage" == extract_homepage(metadata=metadata)
 
     metadata.get_all.assert_called_once_with("Project-URL", [])
+
+
+def test_extract_authors_and_maintainers_from_multiple_emails() -> None:
+    metadata = email.message_from_string(
+        "Author-email: Alice <alice@example.com>, bob@example.com\n"
+        'Maintainer-email: "Doe, Jane" <jane@example.com>, Dan <dan@x.org>\n'
+    )
+
+    assert ["Alice", "bob@example.com"] == extract_authors(metadata)
+    assert ["Dan", "Doe, Jane"] == extract_maintainers(metadata)
+
+    # values the address parser cannot read are kept as before
+    unreadable = email.message_from_string(
+        "Author-email: Name Only\n"
+        "Author-email: Carol Ray <carol@example.com>,\n"
+        "Maintainer-email: Eve <eve@x.org> Finn <finn@x.org>\n"
+    )
+
+    assert ["Carol Ray", "Name Only"] == extract_authors(unreadable)
+    assert ["Eve"] == extract_maintainers(unreadable)
+
+    # older Pythons without the strict address parser read these as two
+    # entries; one entry per comma keeps every Python on the legacy result
+    missing_comma = email.message_from_string(
+        "Author-email: alice@example.com <bob@example.com>\n"
+        "Maintainer-email: Eve <eve@x.org> Finn <finn@x.org>\n"
+    )
+
+    assert ["alice@example.com"] == extract_authors(missing_comma)
+    assert ["Eve"] == extract_maintainers(missing_comma)
+
+
+def test_extract_authors_and_maintainers_when_parser_raises() -> None:
+    # comments nested this deep raise RecursionError in getaddresses on
+    # every supported Python; the legacy result is kept instead
+    nested = "(" * 1000 + ")" * 1000
+    metadata = email.message_from_string(
+        f"Author-email: Ann <ann@example.com>, {nested}bob@example.com\n"
+        f"Maintainer-email: Dan <dan@x.org>, {nested}eve@x.org\n"
+    )
+
+    assert ["Ann"] == extract_authors(metadata)
+    assert ["Dan"] == extract_maintainers(metadata)
+
+
+def test_extract_authors_and_maintainers_with_bare_addresses() -> None:
+    metadata = email.message_from_string(
+        "Author-email: alice@example.com, Bob <bob@example.com>\n"
+        "Maintainer-email: carol@example.com, dan@example.com\n"
+    )
+
+    assert ["Bob", "alice@example.com"] == extract_authors(metadata)
+    assert ["carol@example.com", "dan@example.com"] == extract_maintainers(
+        metadata
+    )
+
+
+def test_extract_authors_and_maintainers_sorted_without_duplicates() -> None:
+    metadata = email.message_from_string(
+        "Author: Zed\n"
+        "Author-email: Zed <zed@x.org>, Amy <amy@x.org>, amy@x.org\n"
+        "Author-email: Amy <amy@x.org>\n"
+        "Maintainer: Zed\n"
+        "Maintainer-email: Zed <a@x.org>, Amy <a@x.org>\n"
+        "Maintainer-email: Zed <zed@x.org>\n"
+    )
+
+    assert ["Amy", "Zed", "amy@x.org"] == extract_authors(metadata)
+    assert ["Amy", "Zed"] == extract_maintainers(metadata)
 
 
 def test_pyproject_toml_args_parsed_correctly() -> None:

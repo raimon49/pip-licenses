@@ -290,7 +290,7 @@ def _add_scope_arguments_to_parser(
     if parser is not None:
         scope_group = parser.add_argument_group(
             "Scope",
-            "Options to fine-tune source of packages {__pkgname__} will consider.",
+            f"Options to fine-tune source of packages {__pkgname__} will consider.",
         )
         system_toggle = scope_group.add_mutually_exclusive_group()
         system_toggle.add_argument(
