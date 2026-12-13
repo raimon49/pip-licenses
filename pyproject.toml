@@ -66,7 +66,7 @@ lockfiles = [
 linting = [
 	"types-docutils",
 	"mypy==1.19.1", # v1.19.1 is needed for python 3.9 support
-	"pytest==8.4.2",  # 8.4.2 is the last to support 3.9
+	"pytest==9.0.3",  # 8.4.2 is the last to support 3.9
 	"pypandoc",
 	"ruff",
 	"bandit>=1.8.6", # v1.8.6 is the last to still support python 3.9
