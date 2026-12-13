@@ -51,7 +51,7 @@ class CSVFormulaGuardTests(unittest.TestCase):
         from piplicenses.output._csv import CSVPrettyTable
 
         table = CSVPrettyTable(["Name", "Author"])
-        table.add_row(["example", "=HYPERLINK(\"http://evil\", \"x\")"])
+        table.add_row(["example", '=HYPERLINK("http://evil", "x")'])
         table.add_row(["pkg", "+cmd|'/c calc'!A0"])
         table.add_row(["pkg2", "-2+3+cmd|'/c calc'!A0"])
         table.add_row(["pkg3", "@SUM(1+1)"])
@@ -67,7 +67,9 @@ class CSVFormulaGuardTests(unittest.TestCase):
         # boundary rather than through a table row.
         from piplicenses.output._csv import _sanitize_cell_value
 
-        self.assertEqual(_sanitize_cell_value("\tWEBSERVICE(x)"), "'\tWEBSERVICE(x)")
+        self.assertEqual(
+            _sanitize_cell_value("\tWEBSERVICE(x)"), "'\tWEBSERVICE(x)"
+        )
 
     def test_normal_cells_unchanged(self) -> None:
         from piplicenses.output._csv import CSVPrettyTable
