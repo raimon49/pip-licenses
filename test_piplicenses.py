@@ -1757,6 +1757,45 @@ class CoreHelperTestCase(unittest.TestCase):
         self.assertEqual(pkg_info["license_files"], ["LICENSE"])
         self.assertEqual(pkg_info["license_texts"], ["Some license text"])
 
+    def test_license_file_search_ignores_files_outside_dist_info(
+        self,
+    ) -> None:
+        """GHI-469: vendored licenses and `license.py` are not picked up."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            dist_info = root / "foo-1.0.dist-info"
+            (dist_info / "licenses").mkdir(parents=True)
+            (root / "foo" / "_vendor" / "bar").mkdir(parents=True)
+            (dist_info / "METADATA").write_text(
+                "Metadata-Version: 2.1\nName: foo\nVersion: 1.0\n",
+                encoding="utf-8",
+            )
+            (dist_info / "LICENSE").write_text("OWN", "utf-8")
+            (dist_info / "licenses" / "COPYING").write_text("OWN2", "utf-8")
+            (root / "foo" / "_vendor" / "bar" / "LICENSE").write_text(
+                "VENDORED", "utf-8"
+            )
+            (root / "foo" / "license.py").write_text("x = 1\n", "utf-8")
+            (dist_info / "RECORD").write_text(
+                "foo-1.0.dist-info/METADATA,,\n"
+                "foo-1.0.dist-info/LICENSE,,\n"
+                "foo-1.0.dist-info/licenses/COPYING,,\n"
+                "foo/_vendor/bar/LICENSE,,\n"
+                "foo/license.py,,\n"
+                "foo-1.0.dist-info/RECORD,,\n",
+                encoding="utf-8",
+            )
+            pkg = Distribution.at(dist_info)
+
+            pkg_info = piplicenses.core._get_pkg_info(
+                pkg, with_license_files=True
+            )
+
+        self.assertEqual(
+            pkg_info["license_files"], ["LICENSE", "licenses/COPYING"]
+        )
+        self.assertEqual(pkg_info["license_texts"], ["OWN", "OWN2"])
+
     def test_bad_call_of_get_pkg_info_when_passing_junk(self) -> None:
         """Tests that args for `piplicenses.core._get_pkg_info` are type validated at runtime.
 

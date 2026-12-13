@@ -566,19 +566,37 @@ def _get_pkg_info(
                 break
         pkg_info[field_name] = value  # type: ignore[assignment]
 
+    fallback_paths: list[PackagePath] = []
     if _with_license_files and not pkg_info["license_files"]:
         # GHI-469 -- no `License-File` is declared in the metadata, so fall
-        # back to searching the package files like versions before v6.0 did.
-        pkg_info["license_files"] = sorted(
-            {
-                Path(found_file).name
-                for found_file in _filter_pkg_included_files(
+        # back to searching the files shipped in `.dist-info` (including
+        # `licenses/`), like versions before v6.0 did. Files elsewhere in the
+        # package (vendored licenses, `license.py`) are not considered.
+        fallback_paths = sorted(
+            (
+                rel_path
+                for rel_path in _filter_pkg_included_paths(
                     pkg, LEGACY_LICENSE_BY_FILE_PATTERN
                 )
-            }
+                if len(rel_path.parts) > 1
+                and rel_path.parts[0].endswith(".dist-info")
+                and Path(str(pkg.locate_file(rel_path))).is_file()
+            ),
+            key=lambda rel_path: rel_path.as_posix(),
         )
+        pkg_info["license_files"] = [
+            "/".join(rel_path.parts[1:]) for rel_path in fallback_paths
+        ]
 
-    if _with_license_files:  # conditional for < v6+
+    if fallback_paths:
+        # Read each text from the file that was found, not by name again.
+        pkg_info["license_texts"] = [
+            Path(str(pkg.locate_file(rel_path))).read_text(
+                encoding="utf-8", errors="backslashreplace"
+            )
+            for rel_path in fallback_paths
+        ]
+    elif _with_license_files:  # conditional for < v6+
         pkg_texts: Union[list[Union[str, None]], None] = (
             _get_pkg_license_texts_from_disk(
                 pkg,
