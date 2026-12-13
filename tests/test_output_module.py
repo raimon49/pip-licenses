@@ -42,3 +42,51 @@ from ._test_output_tables import (
 if __name__ == "__main__":
     # Run tests with unittest
     unittest.main(verbosity=2)
+
+
+class CSVFormulaGuardTests(unittest.TestCase):
+    """Tests for the CSV formula-injection guard (see GHI #490)."""
+
+    def test_formula_shaped_cells_get_prefixed(self) -> None:
+        from piplicenses.output._csv import CSVPrettyTable
+
+        table = CSVPrettyTable(["Name", "Author"])
+        table.add_row(["example", "=HYPERLINK(\"http://evil\", \"x\")"])
+        table.add_row(["pkg", "+cmd|'/c calc'!A0"])
+        table.add_row(["pkg2", "-2+3+cmd|'/c calc'!A0"])
+        table.add_row(["pkg3", "@SUM(1+1)"])
+        result = table.get_string()
+        self.assertIn("'=HYPERLINK", result)
+        self.assertIn("'+cmd", result)
+        self.assertIn("'-2+3", result)
+        self.assertIn("'@SUM", result)
+
+    def test_tab_prefix_guarded_at_helper_level(self) -> None:
+        # prettytable expands leading tabs into spaces before cells reach
+        # the CSV quoting pass, so the tab leg is covered at the helper
+        # boundary rather than through a table row.
+        from piplicenses.output._csv import _sanitize_cell_value
+
+        self.assertEqual(_sanitize_cell_value("\tWEBSERVICE(x)"), "'\tWEBSERVICE(x)")
+
+    def test_normal_cells_unchanged(self) -> None:
+        from piplicenses.output._csv import CSVPrettyTable
+
+        table = CSVPrettyTable(["Name", "License"])
+        table.add_row(["example", "MIT"])
+        table.add_row(["dash-middle", "Apache-2.0"])
+        table.add_row(["plus-in-middle", "a+b"])
+        result = table.get_string()
+        self.assertIn('"MIT"', result)
+        self.assertIn('"Apache-2.0"', result)
+        self.assertIn('"a+b"', result)
+        self.assertNotIn("'=HYPERLINK", result)
+
+    def test_formula_cells_still_quote_escaped(self) -> None:
+        from piplicenses.output._csv import CSVPrettyTable
+
+        table = CSVPrettyTable(["Name", "Author"])
+        table.add_row(["example", '=HYPERLINK("http://evil","say ""hi""")'])
+        result = table.get_string()
+        self.assertIn("'=HYPERLINK", result)
+        self.assertIn('""hi""', result)

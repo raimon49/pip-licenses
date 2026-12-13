@@ -46,6 +46,33 @@ encodeable = Union[bytes, str]
 COMMA: str = ","
 """Just the comma in CSV."""
 
+_FORMULA_PREFIXES: tuple = ("=", "+", "-", "@", "\t")
+"""Cell prefixes that spreadsheet applications may evaluate as formulas.
+
+See [GHI-490](https://github.com/raimon49/pip-licenses/issues/490).
+Package metadata is third-party text, so CSV cells starting with these
+characters get a leading apostrophe to stay inert in Excel/Calc/Sheets.
+"""
+
+
+def _sanitize_cell_value(val: encodeable) -> str:
+    """Prefix formula-shaped cell values with an apostrophe.
+
+    RFC-4180 quoting alone does not stop spreadsheet applications from
+    evaluating a cell as a formula when it starts with ``=``, ``+``, ``-``,
+    ``@`` or a tab. A leading apostrophe keeps the value inert while
+    preserving the original text after the quote-doubling pass.
+
+    Not part of the public API.
+    """
+    try:
+        text = cast(str, val)
+    except (UnicodeDecodeError, UnicodeEncodeError):  # pragma: no cover
+        text = str(val)
+    if text.startswith(_FORMULA_PREFIXES):
+        return f"'{text}"
+    return text
+
 
 class CSVPrettyTable(PrettyTable):
     """PrettyTable-like class exporting to CSV"""
@@ -65,18 +92,22 @@ class CSVPrettyTable(PrettyTable):
                     cast(str, val).encode("unicode_escape").replace('"', '""')  # type: ignore[arg-type]
                 )
 
+        def _esc_formula(val: encodeable) -> str:
+            """Quote-escape after the formula-guard prefix (see GHI-490)."""
+            return _esc_quotes(_sanitize_cell_value(val))
+
         options = self._get_options(kwargs)
         rows = self._get_rows(options)
         formatted_rows = self._format_rows(rows)
 
         lines: list[str] = []
         formatted_header = COMMA.join(
-            [f'"{_esc_quotes(val)}"' for val in self._field_names]
+            [f'"{_esc_formula(val)}"' for val in self._field_names]
         )
         lines.append(formatted_header)
         lines.extend(
             [
-                COMMA.join([f'"{_esc_quotes(val)}"' for val in row])
+                COMMA.join([f'"{_esc_formula(val)}"' for val in row])
                 for row in formatted_rows
             ]
         )
