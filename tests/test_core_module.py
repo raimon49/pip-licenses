@@ -36,7 +36,7 @@ from . import unittest
 
 # MARK: Test Classes
 from ._test_core_packages import (
-    ExtractListHelperTests,  # noqa: F401 -- Import as part of test API
+    ExtractHelperTests,  # noqa: F401 -- Import as part of test API
     GetPackagesRegressionTests,  # noqa: F401 -- Import as part of test API
     LicenseCheckHelperTests,  # noqa: F401 -- Import as part of test API
     PackageFilterHelperTests,  # noqa: F401 -- Import as part of test API

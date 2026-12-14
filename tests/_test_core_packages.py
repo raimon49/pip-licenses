@@ -27,12 +27,12 @@
 """Unit tests for the get_packages helpers of piplicenses.core (GHI #417).
 
 These helpers are internal (not part of `__all__`), and are imported here
-explicitly only for unit testing.
+explicitly only for unit testing. As they are part of `piplicenses.core`,
+they are tested with a `Configuration` (not with parsed CLI arguments).
 """
 
 import io
 import os
-from collections.abc import Callable
 from importlib.metadata import Distribution
 from pathlib import Path
 from typing import Any, Union, cast
@@ -41,22 +41,22 @@ from typing import Any, Union, cast
 from unittest.mock import patch
 
 # now import test fixtures
-from piplicenses.cli import Configuration, create_parser
+from piplicenses.cli import Configuration, FromArg
 from piplicenses.constants import LEGACY_TOKEN
 from piplicenses.core import (
     SYSTEM_PACKAGES,
+    _can_skip_unselected_package,
     _check_allow_only,
     _check_fail_on,
     _check_warn_on,
-    _extract_allow_list,
-    _extract_fail_list,
-    _extract_ignore_list,
-    _extract_packages_list,
-    _extract_warn_list,
+    _extract_ignored_set,
+    _extract_selected_set,
+    _filter_license_input,
     _is_excluded_system_package,
     _is_ignored_package,
-    _is_unselected_package,
     _process_package,
+    _should_warn_on,
+    _trigger_warn_on,
     get_packages,
 )
 
@@ -91,9 +91,9 @@ class _FakeDistribution(Distribution):
         raise FileNotFoundError(path)
 
 
-def _args(*argv: str) -> Configuration:
-    """Parse the given CLI arguments (licenses always from classifiers)."""
-    return create_parser().parse_args(["--from=classifier", *argv])
+def _conf(**overrides: Any) -> Configuration:
+    """Build a Configuration (licenses always from classifiers)."""
+    return Configuration(**{"from_": FromArg.CLASSIFIER, **overrides})
 
 
 def _pkg_info(**overrides: Any) -> dict[str, Any]:
@@ -108,65 +108,126 @@ def _pkg_info(**overrides: Any) -> dict[str, Any]:
     return pkg_info
 
 
-class ExtractListHelperTests(unittest.TestCase):
-    """Unit tests for the `_extract_<x>_list` helpers."""
+class ExtractHelperTests(unittest.TestCase):
+    """Unit tests for the `_extract_<x>_set` helpers."""
 
-    def test_extract_ignore_list_normalizes_names_and_versions(self) -> None:
-        args = _args("--ignore-packages", "Foo_Bar", "Baz.Qux:1.0")
-        result = _extract_ignore_list(args=args)
+    def test_extract_ignored_set_normalizes_names_and_versions(self) -> None:
+        conf = _conf(ignore_packages={"Foo_Bar", "Baz.Qux:1.0"})
+        result = _extract_ignored_set(conf=conf)
         self.assertEqual(len(result), 2)
         self.assertEqual(set(result), {"foo-bar", "baz-qux:1.0"})
+        self.assertEqual(set(_extract_ignored_set(conf)), set(result))
 
-    def test_extract_packages_list_normalizes_and_deduplicates(self) -> None:
-        args = _args("--packages", "Foo_Bar", "foo-bar", "baz")
-        result = _extract_packages_list(args=args)
+    def test_extract_selected_set_normalizes_and_deduplicates(self) -> None:
+        conf = _conf(packages={"Foo_Bar", "foo-bar", "baz"})
+        result = _extract_selected_set(conf=conf)
         self.assertEqual(len(result), 2)
         self.assertEqual(set(result), {"foo-bar", "baz"})
+        self.assertEqual(set(_extract_selected_set(conf)), set(result))
 
-    def test_extract_license_lists(self) -> None:
-        cases: dict[str, Callable[[Configuration], set[str]]] = {
-            "--fail-on": _extract_fail_list,
-            "--allow-only": _extract_allow_list,
-            "--warn-on": _extract_warn_list,
-        }
-        _value = LEGACY_TOKEN.join(["MIT License", " BSD License ", ""])
-        for option, extract in cases.items():
-            with self.subTest(option=option):
-                self.assertEqual(
-                    extract(_args(f"{option}={_value}")),
-                    {"MIT License", "BSD License"},
-                )
-                self.assertEqual(extract(_args()), set())
+    def test_extract_defaults_are_empty(self) -> None:
+        self.assertEqual(_extract_ignored_set(conf=_conf()), [])
+        self.assertEqual(_extract_selected_set(conf=_conf()), [])
 
-    def test_extract_helpers_reject_falsey_args(self) -> None:
-        helpers: tuple[Callable[[Configuration], Any], ...] = (
-            _extract_ignore_list,
-            _extract_packages_list,
-            _extract_fail_list,
-            _extract_allow_list,
-            _extract_warn_list,
+    def test_extract_ignored_set_dynamic_calling_convention(self) -> None:
+        conf = _conf(ignore_packages={"Foo_Bar"})
+        from_conf = _extract_ignored_set(conf=conf)
+        from_keyword = _extract_ignored_set(
+            conf=None, ignore_packages=conf.ignore_packages
         )
-        for helper in helpers:
-            with (
-                self.subTest(helper=helper.__name__),
-                self.assertRaisesRegex(ValueError, "CWE-1287"),
-            ):
-                helper(cast(Configuration, None))
+        self.assertEqual(from_conf, ["foo-bar"])
+        self.assertEqual(from_keyword, from_conf)
+        # the keyword override wins over the value of conf
+        self.assertEqual(
+            _extract_ignored_set(conf, ignore_packages=["Baz:1.0"]),
+            ["baz:1.0"],
+        )
+        # ... even when the override is empty
+        self.assertEqual(_extract_ignored_set(conf, ignore_packages=[]), [])
+        # no conf and no override: nothing to ignore
+        self.assertEqual(_extract_ignored_set(), [])
+        self.assertEqual(_extract_ignored_set(conf=None), [])
+
+    def test_extract_selected_set_dynamic_calling_convention(self) -> None:
+        conf = _conf(packages={"Foo_Bar"})
+        from_conf = _extract_selected_set(conf=conf)
+        from_keyword = _extract_selected_set(conf=None, packages=conf.packages)
+        self.assertEqual(from_conf, ["foo-bar"])
+        self.assertEqual(from_keyword, from_conf)
+        # the keyword override wins over the value of conf
+        self.assertEqual(
+            _extract_selected_set(conf, packages=["Baz", "baz"]), ["baz"]
+        )
+        # ... even when the override is empty
+        self.assertEqual(_extract_selected_set(conf, packages=[]), [])
+        # no conf and no override: nothing is selected
+        self.assertEqual(_extract_selected_set(), [])
+        self.assertEqual(_extract_selected_set(conf=None), [])
+
+    def test_filter_license_input_is_used_for_license_values(self) -> None:
+        _value = LEGACY_TOKEN.join(["MIT License", " BSD License ", ""])
+        self.assertEqual(
+            _filter_license_input({_value, None}),  # type: ignore[arg-type]
+            {"MIT License", "BSD License"},
+        )
+        self.assertEqual(_filter_license_input(None), set())
+        self.assertEqual(_filter_license_input(set()), set())
 
 
 class PackageFilterHelperTests(unittest.TestCase):
     """Unit tests for the package filter predicates."""
 
     def test_is_ignored_package_by_name_or_name_and_version(self) -> None:
-        self.assertTrue(_is_ignored_package("foo", "foo:1.0", ["foo"]))
-        self.assertTrue(_is_ignored_package("foo", "foo:1.0", ["foo:1.0"]))
-        self.assertFalse(_is_ignored_package("foo", "foo:1.0", ["foo:2.0"]))
-        self.assertFalse(_is_ignored_package("foo", "foo:1.0", []))
+        def _ignored(pkg_name_and_version: str, *values: str) -> bool:
+            return _is_ignored_package(
+                "foo",
+                pkg_name_and_version,
+                ignore_pkgs_as_normalize=list(values),
+            )
 
-    def test_is_unselected_package(self) -> None:
-        self.assertFalse(_is_unselected_package("foo", []))
-        self.assertFalse(_is_unselected_package("foo", ["foo", "bar"]))
-        self.assertTrue(_is_unselected_package("baz", ["foo", "bar"]))
+        self.assertTrue(_ignored("foo:1.0", "foo"))
+        self.assertTrue(_ignored("foo:1.0", "foo:1.0"))
+        self.assertFalse(_ignored("foo:1.0", "foo:2.0"))
+        self.assertFalse(_ignored("foo:1.0"))
+
+    def test_is_ignored_package_uses_conf(self) -> None:
+        conf = _conf(ignore_packages={"Foo", "bar:2.0"})
+        self.assertTrue(_is_ignored_package("foo", "foo:1.0", conf=conf))
+        self.assertTrue(_is_ignored_package("bar", "bar:2.0", conf=conf))
+        self.assertFalse(_is_ignored_package("bar", "bar:1.0", conf=conf))
+        # the already normalized values win over conf
+        self.assertFalse(
+            _is_ignored_package(
+                "foo", "foo:1.0", conf=conf, ignore_pkgs_as_normalize=[]
+            )
+        )
+        # nothing to match without conf nor values
+        self.assertFalse(_is_ignored_package("foo", "foo:1.0"))
+
+    def test_is_ignored_package_rejects_bad_names(self) -> None:
+        bad_values: tuple[Any, ...] = ("", None, 1, b"foo", ["foo"])
+        for bad in bad_values:
+            with self.subTest(bad=bad):
+                self.assertFalse(
+                    _is_ignored_package(
+                        bad, "foo:1.0", ignore_pkgs_as_normalize=["foo"]
+                    )
+                )
+                self.assertFalse(
+                    _is_ignored_package(
+                        "foo", bad, ignore_pkgs_as_normalize=["foo"]
+                    )
+                )
+                self.assertFalse(
+                    _is_ignored_package(
+                        bad, bad, ignore_pkgs_as_normalize=["foo"]
+                    )
+                )
+
+    def test_can_skip_unselected_package(self) -> None:
+        self.assertFalse(_can_skip_unselected_package("foo", []))
+        self.assertFalse(_can_skip_unselected_package("foo", ["foo", "bar"]))
+        self.assertTrue(_can_skip_unselected_package("baz", ["foo", "bar"]))
 
     def test_is_excluded_system_package(self) -> None:
         self.assertTrue(_is_excluded_system_package("pip", False))
@@ -177,6 +238,49 @@ class PackageFilterHelperTests(unittest.TestCase):
 
 class LicenseCheckHelperTests(unittest.TestCase):
     """Unit tests for the warn-on, fail-on and allow-only checks."""
+
+    def test_should_warn_on_returns_the_licenses_to_warn_about(self) -> None:
+        self.assertEqual(
+            _should_warn_on(
+                {"MIT License", "BSD License"}, {"mit license"}, False
+            ),
+            {"MIT License"},
+        )
+        self.assertEqual(
+            _should_warn_on({"MIT License"}, {"MIT"}, True), {"MIT License"}
+        )
+
+    def test_should_warn_on_returns_nothing_without_a_match(self) -> None:
+        self.assertEqual(
+            _should_warn_on({"MIT License"}, {"MIT"}, False), set()
+        )
+        self.assertEqual(
+            _should_warn_on({"MIT License"}, {"GPL"}, True), set()
+        )
+        self.assertEqual(_should_warn_on({"MIT License"}, set(), False), set())
+        self.assertEqual(_should_warn_on({"MIT License"}, set(), True), set())
+
+    def test_should_warn_on_has_no_side_effects(self) -> None:
+        with patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            _should_warn_on({"MIT License"}, {"MIT License"}, False)
+        self.assertEqual(stderr.getvalue(), "")
+
+    def test_trigger_warn_on_writes_warning(self) -> None:
+        with patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            _trigger_warn_on({"MIT License"}, _pkg_info())
+        self.assertEqual(
+            stderr.getvalue(),
+            "warn-on license MIT License was found for package example:1.0.0\n",
+        )
+
+    def test_trigger_warn_on_sorts_and_joins_with_legacy_token(self) -> None:
+        with patch("sys.stderr", new_callable=io.StringIO) as stderr:
+            _trigger_warn_on({"MIT License", "BSD License"}, _pkg_info())
+        self.assertEqual(
+            stderr.getvalue(),
+            "warn-on license BSD License; MIT License"
+            " was found for package example:1.0.0\n",
+        )
 
     def test_check_warn_on_writes_warning(self) -> None:
         with patch("sys.stderr", new_callable=io.StringIO) as stderr:
@@ -201,6 +305,20 @@ class LicenseCheckHelperTests(unittest.TestCase):
             _check_warn_on({"MIT License"}, set(), False, _pkg_info())
             self.assertEqual(stderr.getvalue(), "")
 
+    def test_check_warn_on_delegates_evaluation_and_action(self) -> None:
+        with (
+            patch("piplicenses.core._should_warn_on") as should_warn_on,
+            patch("piplicenses.core._trigger_warn_on") as trigger_warn_on,
+        ):
+            should_warn_on.return_value = set()
+            _check_warn_on({"MIT License"}, {"MIT"}, False, _pkg_info())
+            trigger_warn_on.assert_not_called()
+            should_warn_on.return_value = {"MIT License"}
+            pkg_info = _pkg_info()
+            _check_warn_on({"MIT License"}, {"MIT"}, True, pkg_info)
+            should_warn_on.assert_called_with({"MIT License"}, {"MIT"}, True)
+            trigger_warn_on.assert_called_once_with({"MIT License"}, pkg_info)
+
     def test_check_fail_on_exits_with_message(self) -> None:
         with (
             patch("sys.stderr", new_callable=io.StringIO) as stderr,
@@ -214,6 +332,23 @@ class LicenseCheckHelperTests(unittest.TestCase):
         )
         self.assertEqual(stderr.getvalue(), _message)
         self.assertEqual(caught.exception.args, (_message, 1))
+
+    def test_check_fail_on_joins_with_legacy_token(self) -> None:
+        with (
+            patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            self.assertRaises(SystemExit),
+        ):
+            _check_fail_on(
+                {"MIT License", "BSD License"},
+                {"MIT License", "BSD License"},
+                False,
+                _pkg_info(),
+            )
+        self.assertEqual(
+            stderr.getvalue(),
+            "fail-on license BSD License; MIT License"
+            " was found for package example:1.0.0\n",
+        )
 
     def test_check_fail_on_partial_match_and_no_match(self) -> None:
         with (
@@ -241,6 +376,20 @@ class LicenseCheckHelperTests(unittest.TestCase):
         )
         self.assertEqual(stderr.getvalue(), _message)
         self.assertEqual(caught.exception.args, (_message, 1))
+
+    def test_check_allow_only_joins_with_legacy_token(self) -> None:
+        with (
+            patch("sys.stderr", new_callable=io.StringIO) as stderr,
+            self.assertRaises(SystemExit),
+        ):
+            _check_allow_only(
+                {"GPL", "LGPL"}, {"MIT License"}, False, _pkg_info()
+            )
+        self.assertTrue(
+            stderr.getvalue().startswith(
+                "license GPL; LGPL not in allow-only licenses was found"
+            )
+        )
 
     def test_check_allow_only_passes_when_one_license_is_allowed(
         self,
@@ -273,28 +422,28 @@ class ProcessPackageTests(unittest.TestCase):
 
     @staticmethod
     def _process(
-        pkg: Distribution, args: Configuration
+        pkg: Distribution, conf: Configuration
     ) -> Union[dict[str, Any], None]:
         return _process_package(
             pkg,
-            args,
-            ignore_pkgs_as_normalize=_extract_ignore_list(args=args),
-            pkgs_as_normalize=_extract_packages_list(args=args),
-            fail_on_licenses=_extract_fail_list(args=args),
-            allow_only_licenses=_extract_allow_list(args=args),
-            warn_on_licenses=_extract_warn_list(args=args),
+            conf,
+            ignore_pkgs_as_normalize=_extract_ignored_set(conf=conf),
+            pkgs_as_normalize=_extract_selected_set(conf=conf),
+            fail_on_licenses=_filter_license_input(conf.fail_on),
+            allow_only_licenses=_filter_license_input(conf.allow_only),
+            warn_on_licenses=_filter_license_input(conf.warn_on),
         )
 
     def _process_found(
-        self, pkg: Distribution, args: Configuration
+        self, pkg: Distribution, conf: Configuration
     ) -> dict[str, Any]:
-        pkg_info = self._process(pkg, args)
+        pkg_info = self._process(pkg, conf)
         self.assertIsNotNone(pkg_info)
         return cast(dict[str, Any], pkg_info)
 
     def test_process_package_returns_info_with_license(self) -> None:
         pkg = _FakeDistribution("Foo_Bar", "1.0", "MIT License")
-        pkg_info = self._process_found(pkg, _args())
+        pkg_info = self._process_found(pkg, _conf())
         self.assertEqual(pkg_info["name"], "Foo_Bar")
         self.assertEqual(pkg_info["version"], "1.0")
         self.assertEqual(pkg_info["license"], ["MIT License"])
@@ -302,47 +451,47 @@ class ProcessPackageTests(unittest.TestCase):
     def test_process_package_filters_out_packages(self) -> None:
         pkg = _FakeDistribution("foo", "1.0", "MIT License")
         cases: dict[str, tuple[Distribution, Configuration]] = {
-            "ignore by name": (pkg, _args("--ignore-packages", "foo")),
+            "ignore by name": (pkg, _conf(ignore_packages={"foo"})),
             "ignore by name:version": (
                 pkg,
-                _args("--ignore-packages", "foo:1.0"),
+                _conf(ignore_packages={"foo:1.0"}),
             ),
-            "not in --packages": (pkg, _args("--packages", "bar")),
-            "system package": (_FakeDistribution("pip", "1.0"), _args()),
+            "not in --packages": (pkg, _conf(packages={"bar"})),
+            "system package": (_FakeDistribution("pip", "1.0"), _conf()),
         }
-        for name, (case_pkg, case_args) in cases.items():
+        for name, (case_pkg, case_conf) in cases.items():
             with (
                 self.subTest(case=name),
                 patch(_CORE_GET_PKG_INFO) as get_pkg_info,
             ):
-                self.assertIsNone(self._process(case_pkg, case_args))
+                self.assertIsNone(self._process(case_pkg, case_conf))
                 get_pkg_info.assert_not_called()
 
     def test_process_package_keeps_system_package_with_system(self) -> None:
         pkg = _FakeDistribution("pip", "1.0", "MIT License")
-        pkg_info = self._process_found(pkg, _args("--with-system"))
+        pkg_info = self._process_found(pkg, _conf(include_from_system=True))
         self.assertEqual(pkg_info["name"], "pip")
 
     def test_process_package_ignore_wins_over_packages(self) -> None:
         pkg = _FakeDistribution("foo", "1.0", "MIT License")
-        args = _args("--packages", "foo", "--ignore-packages", "foo")
-        self.assertIsNone(self._process(pkg, args))
+        conf = _conf(packages={"foo"}, ignore_packages={"foo"})
+        self.assertIsNone(self._process(pkg, conf))
 
     def test_process_package_filters_run_before_checks(self) -> None:
         pkg = _FakeDistribution("foo", "1.0", "MIT License")
-        args = _args("--ignore-packages", "foo", "--fail-on=MIT License")
+        conf = _conf(ignore_packages={"foo"}, fail_on={"MIT License"})
         with patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            self.assertIsNone(self._process(pkg, args))
+            self.assertIsNone(self._process(pkg, conf))
         self.assertEqual(stderr.getvalue(), "")
 
     def test_process_package_warns_before_failing(self) -> None:
         pkg = _FakeDistribution("foo", "1.0", "MIT License")
-        args = _args("--warn-on=MIT License", "--fail-on=MIT License")
+        conf = _conf(warn_on={"MIT License"}, fail_on={"MIT License"})
         with (
             patch("sys.stderr", new_callable=io.StringIO) as stderr,
             self.assertRaises(SystemExit),
         ):
-            self._process(pkg, args)
+            self._process(pkg, conf)
         self.assertEqual(
             stderr.getvalue(),
             "warn-on license MIT License was found for package foo:1.0\n"
@@ -351,30 +500,30 @@ class ProcessPackageTests(unittest.TestCase):
 
     def test_process_package_fail_on_wins_over_allow_only(self) -> None:
         pkg = _FakeDistribution("foo", "1.0", "MIT License")
-        args = _args("--fail-on=MIT License", "--allow-only=BSD License")
+        conf = _conf(fail_on={"MIT License"}, allow_only={"BSD License"})
         with (
             patch("sys.stderr", new_callable=io.StringIO) as stderr,
             self.assertRaises(SystemExit),
         ):
-            self._process(pkg, args)
+            self._process(pkg, conf)
         self.assertTrue(stderr.getvalue().startswith("fail-on license"))
         self.assertNotIn("allow-only", stderr.getvalue())
 
     def test_process_package_rejects_falsey_inputs(self) -> None:
-        args = _args()
+        conf = _conf()
         pkg = _FakeDistribution("foo", "1.0", "MIT License")
         cases: dict[str, tuple[Any, Any]] = {
-            "pkg": (None, args),
-            "args": (pkg, None),
+            "pkg": (None, conf),
+            "conf": (pkg, None),
         }
-        for name, (case_pkg, case_args) in cases.items():
+        for name, (case_pkg, case_conf) in cases.items():
             with (
                 self.subTest(falsey=name),
                 self.assertRaisesRegex(ValueError, "CWE-1287"),
             ):
                 _process_package(
                     case_pkg,
-                    case_args,
+                    case_conf,
                     ignore_pkgs_as_normalize=[],
                     pkgs_as_normalize=[],
                     fail_on_licenses=set(),
@@ -395,10 +544,11 @@ class GetPackagesRegressionTests(unittest.TestCase):
         _FakeDistribution("pip", "24.0", "MIT License"),
     )
 
-    def _names(self, *argv: str) -> list[str]:
+    def _names(self, **overrides: Any) -> list[str]:
         with patch(_CORE_DISTRIBUTIONS, return_value=iter(self._PKGS)):
             return [
-                cast(str, pkg["name"]) for pkg in get_packages(_args(*argv))
+                cast(str, pkg["name"])
+                for pkg in get_packages(_conf(**overrides))
             ]
 
     def test_get_packages_default_skips_system_packages(self) -> None:
@@ -406,26 +556,33 @@ class GetPackagesRegressionTests(unittest.TestCase):
 
     def test_get_packages_with_system(self) -> None:
         self.assertEqual(
-            self._names("--with-system"), ["alpha", "beta", "gamma", "pip"]
+            self._names(include_from_system=True),
+            ["alpha", "beta", "gamma", "pip"],
         )
 
     def test_get_packages_ignore_and_select(self) -> None:
         self.assertEqual(
-            self._names("--ignore-packages", "beta", "gamma:3.0"), ["alpha"]
+            self._names(ignore_packages={"beta", "gamma:3.0"}), ["alpha"]
         )
         self.assertEqual(
-            self._names("--packages", "gamma", "beta"), ["beta", "gamma"]
+            self._names(packages={"gamma", "beta"}), ["beta", "gamma"]
         )
 
     def test_get_packages_allow_only_passes(self) -> None:
         self.assertEqual(
-            self._names(f"--allow-only=MIT License{LEGACY_TOKEN}BSD License"),
+            self._names(allow_only={f"MIT License{LEGACY_TOKEN}BSD License"}),
+            ["alpha", "beta", "gamma"],
+        )
+
+    def test_get_packages_license_options_may_be_none(self) -> None:
+        self.assertEqual(
+            self._names(fail_on=None, allow_only=None, warn_on=None),
             ["alpha", "beta", "gamma"],
         )
 
     def test_get_packages_warn_on_keeps_going(self) -> None:
         with patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            names = self._names("--warn-on=MIT License")
+            names = self._names(warn_on={"MIT License"})
         self.assertEqual(names, ["alpha", "beta", "gamma"])
         self.assertEqual(
             stderr.getvalue(),
@@ -438,7 +595,7 @@ class GetPackagesRegressionTests(unittest.TestCase):
             patch(_CORE_DISTRIBUTIONS, return_value=iter(self._PKGS)),
             patch("sys.stderr", new_callable=io.StringIO) as stderr,
         ):
-            packages = get_packages(_args("--fail-on=BSD License"))
+            packages = get_packages(_conf(fail_on={"BSD License"}))
             self.assertEqual(next(packages)["name"], "alpha")
             with self.assertRaises(SystemExit):
                 next(packages)
@@ -452,12 +609,12 @@ class GetPackagesRegressionTests(unittest.TestCase):
             patch("sys.stderr", new_callable=io.StringIO) as stderr,
             self.assertRaises(SystemExit),
         ):
-            self._names("--partial-match", "--allow-only=MIT")
+            self._names(partial_match=True, allow_only={"MIT"})
         self.assertIn("for package beta:2.0", stderr.getvalue())
 
     def test_get_packages_reports_when_nothing_is_found(self) -> None:
         with patch("sys.stderr", new_callable=io.StringIO) as stderr:
-            names = self._names("--packages", "missing")
+            names = self._names(packages={"missing"})
         self.assertEqual(names, [])
         self.assertIn(
             "no packages found in the environment of", stderr.getvalue()

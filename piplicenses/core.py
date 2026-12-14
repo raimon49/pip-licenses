@@ -36,6 +36,7 @@ To be documented.
 import sys
 from collections.abc import (
     Callable,
+    Iterable,
     Iterator,
 )  # See https://github.com/raimon49/pip-licenses/issues/360
 
@@ -1560,77 +1561,134 @@ def _filter_license_input(input_set: Union[set, None]) -> set[str]:
 _PackageInfo = dict[
     str, Union[str, list[str], dict[str, Union[str, list[str], None]]]
 ]
-"""The package information mapping yielded by `get_packages`."""
+"""The package information mapping yielded by `get_packages`.
+
+This is experimental in 6.0.x. Subject to change between versions. see also [GHI-81](https://github.com/raimon49/pip-licenses/issues/81) for status of public API.
+"""
 
 
-def _extract_ignore_list(args: Configuration) -> list[str]:
-    """Get the normalized `--ignore-packages` values (name or name:version)."""
-    if not args:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] args may not be Falsey.")
+def _extract_ignored_set(
+    conf: Union[Configuration, None] = None,
+    *,
+    ignore_packages: Union[Iterable[str], None] = None,
+) -> list[str]:  # See GHI-409 -- should this be SetLike?
+    """Get the normalized `--ignore-packages` values (name or name:version).
+
+    The values come from `ignore_packages` when given; otherwise from
+    `conf.ignore_packages`; otherwise there is nothing to ignore.
+
+    Args:
+        conf: The configuration to read `ignore_packages` from (optional).
+        ignore_packages: Direct override of the `conf.ignore_packages` value
+            (optional, keyword only). An empty value is still an override.
+
+    Returns:
+        The normalized values, in the iteration order of the source.
+    """
+    _ignore_packages: Iterable[str] = (
+        ignore_packages
+        if ignore_packages is not None
+        else conf.ignore_packages
+        if conf is not None
+        else set()
+    )
     return [
-        normalize_pkg_name_and_version(badpkg)
-        for badpkg in args.ignore_packages
+        normalize_pkg_name_and_version(badpkg) for badpkg in _ignore_packages
     ]
 
 
-def _extract_packages_list(args: Configuration) -> list[str]:
-    """Get the normalized and deduplicated `--packages` values."""
-    if not args:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] args may not be Falsey.")
-    return list(deduplicate_and_normalize(args.packages))
+def _extract_selected_set(
+    conf: Union[Configuration, None] = None,
+    *,
+    packages: Union[Iterable[str], None] = None,
+) -> list[str]:  # See GHI-409 -- should this be SetLike?
+    """Get the normalized and deduplicated `--packages` values.
 
+    The values come from `packages` when given; otherwise from
+    `conf.packages`; otherwise nothing is selected (which means no filter).
 
-def _extract_fail_list(args: Configuration) -> set[str]:
-    """Get the set of `--fail-on` licenses (None and empty values removed)."""
-    if not args:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] args may not be Falsey.")
-    return _filter_license_input(args.fail_on)
+    Args:
+        conf: The configuration to read `packages` from (optional).
+        packages: Direct override of the `conf.packages` value (optional,
+            keyword only). An empty value is still an override.
 
-
-def _extract_allow_list(args: Configuration) -> set[str]:
-    """Get the set of `--allow-only` licenses (None and empty values removed)."""
-    if not args:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] args may not be Falsey.")
-    return _filter_license_input(args.allow_only)
-
-
-def _extract_warn_list(args: Configuration) -> set[str]:
-    """Get the set of `--warn-on` licenses (None and empty values removed)."""
-    if not args:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] args may not be Falsey.")
-    return _filter_license_input(args.warn_on)
+    Returns:
+        The normalized and deduplicated values, in order of first occurrence.
+    """
+    _packages: Iterable[str] = (
+        packages
+        if packages is not None
+        else conf.packages
+        if conf is not None
+        else set()
+    )
+    return list(deduplicate_and_normalize(_packages))
 
 
 def _is_ignored_package(
     pkg_name: str,
     pkg_name_and_version: str,
-    ignore_pkgs_as_normalize: list[str],
+    # See [GHI-493](https://github.com/raimon49/pip-licenses/issues/493)
+    # TODO: GHI-493 -- add: pkg_name_alias: Union[str, None] = None,  # e.g., optional positional for another form
+    *,
+    conf: Union[
+        Configuration, None
+    ] = None,  # e.g., optionally can pass Configuration
+    ignore_pkgs_as_normalize: Union[list[str], None] = None,
 ) -> bool:
     """Tell if the package matches an `--ignore-packages` value.
 
-    A value can match the package name, or its `name:version`.
+    A value can match the package name, or its `name:version`. The values to
+    match come from `ignore_pkgs_as_normalize` when given (already
+    normalized, as returned by `_extract_ignored_set`); otherwise they are
+    extracted from `conf`; otherwise nothing matches.
+
+    Args:
+        pkg_name: The normalized package name.
+        pkg_name_and_version: The normalized `name:version` of the package.
+        conf: The configuration to extract the ignored values from
+            (optional, keyword only).
+        ignore_pkgs_as_normalize: The already normalized ignored values
+            (optional, keyword only). Takes precedence over `conf`.
+
+    Returns:
+        True if the package is ignored. False otherwise, including when
+        `pkg_name` or `pkg_name_and_version` is empty or not a string.
     """
+    if not (
+        pkg_name
+        and isinstance(pkg_name, str)
+        and pkg_name_and_version
+        and isinstance(pkg_name_and_version, str)
+    ):
+        return False
+    _ignored: list[str] = (
+        ignore_pkgs_as_normalize
+        if ignore_pkgs_as_normalize is not None
+        else _extract_ignored_set(conf=conf)
+    )
     return (
-        pkg_name.lower() in ignore_pkgs_as_normalize
-        or pkg_name_and_version.lower() in ignore_pkgs_as_normalize
+        pkg_name.lower() in _ignored
+        or pkg_name_and_version.lower() in _ignored
     )
 
 
-def _is_unselected_package(
+def _can_skip_unselected_package(
     pkg_name: str,
     pkgs_as_normalize: list[str],
 ) -> bool:
-    """Tell if `--packages` was given and the package is not one of them."""
+    """Tell if the package can be skipped for not being selected.
+
+    That is when `--packages` was given and the package is not one of them.
+
+    Args:
+        pkg_name: The normalized package name.
+        pkgs_as_normalize: The normalized selected values, as returned by
+            `_extract_selected_set`. Empty means no selection was made.
+
+    Returns:
+        True if there is a selection and the package is not in it.
+    """
     return bool(pkgs_as_normalize) and pkg_name not in pkgs_as_normalize
 
 
@@ -1638,8 +1696,76 @@ def _is_excluded_system_package(
     pkg_name: str,
     include_from_system: bool,
 ) -> bool:
-    """Tell if the package is a system package that should be left out."""
+    """Tell if the package is a system package that should be left out.
+
+    Args:
+        pkg_name: The normalized package name.
+        include_from_system: True if system packages were asked for
+            (`--include-system`).
+
+    Returns:
+        True if system packages were not asked for and the package is one
+        of `SYSTEM_PACKAGES`.
+    """
     return not include_from_system and pkg_name in SYSTEM_PACKAGES
+
+
+def _should_warn_on(
+    license_names: set[str],
+    warn_on_licenses: set[str],
+    partial_match: bool,
+) -> set[str]:
+    """Evaluate which of the package licenses are `--warn-on` licenses.
+
+    This only evaluates; it has no side effects. See `_trigger_warn_on` for
+    the output action, and `_check_warn_on` for both together.
+
+    Args:
+        license_names: The licenses of the package.
+        warn_on_licenses: The `--warn-on` licenses. Empty means no check.
+        partial_match: True to match when a `--warn-on` value is contained
+            in a license (case-insensitive), instead of the whole license.
+
+    Returns:
+        The licenses of the package that should trigger a warning
+        (empty if none).
+    """
+    warned_licenses: set[str]
+    if not warn_on_licenses:
+        return set()
+    if not partial_match:
+        warned_licenses = case_insensitive_set_intersect(
+            license_names, warn_on_licenses
+        )
+    else:
+        warned_licenses = case_insensitive_partial_match_set_intersect(
+            license_names, warn_on_licenses
+        )
+    return warned_licenses
+
+
+def _trigger_warn_on(
+    warned_licenses: set[str],
+    pkg_info: _PackageInfo,
+) -> None:
+    """Issue the `--warn-on` warning for the package to stderr.
+
+    This is the output action only (see `_should_warn_on` for the check).
+    It may be relocated to the output modules later.
+
+    Args:
+        warned_licenses: The licenses that triggered the warning.
+        pkg_info: The information of the package (`name` and `version` are
+            used in the message).
+    """
+    _warn_str_token: str = f"{LEGACY_TOKEN} "  # token followed by space
+    _warn_message = "warn-on license {} was found for package {}:{}\n".format(
+        _warn_str_token.join(sorted(warned_licenses)).rstrip(" "),
+        pkg_info["name"],
+        pkg_info["version"],
+    )
+    # TODO: eventually add check for console (see `.isatty()`) or raise python warning from warnings
+    sys.stderr.write(_warn_message)
 
 
 def _check_warn_on(
@@ -1648,31 +1774,29 @@ def _check_warn_on(
     partial_match: bool,
     pkg_info: _PackageInfo,
 ) -> None:
-    """Write a warning to stderr if the package has a `--warn-on` license.
+    """Evaluate if the package has a `--warn-on` license and conditionally issue a warning to stderr as needed.
 
-    Does nothing if `warn_on_licenses` is empty.
+    The evaluation is done by `_should_warn_on` and the warning by
+    `_trigger_warn_on`. Does nothing if `warn_on_licenses` is empty.
+
+    Args:
+        license_names: The licenses of the package.
+        warn_on_licenses: The `--warn-on` licenses.
+        partial_match: True to use partial matching (`--partial-match`).
+        pkg_info: The information of the package.
+
+    Raises:
+        ValueError: if `pkg_info` is falsey.
     """
     if not pkg_info:
         # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
         # raise the alarm the caller has a BUG
         raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
-    if warn_on_licenses:
-        warned_licenses = (
-            case_insensitive_set_intersect(license_names, warn_on_licenses)
-            if not partial_match
-            else case_insensitive_partial_match_set_intersect(
-                license_names, warn_on_licenses
-            )
-        )
-        if warned_licenses:
-            _warn_message = (
-                "warn-on license {} was found for package {}:{}\n".format(
-                    "; ".join(sorted(warned_licenses)),
-                    pkg_info["name"],
-                    pkg_info["version"],
-                )
-            )
-            sys.stderr.write(_warn_message)
+    warned_licenses = _should_warn_on(
+        license_names, warn_on_licenses, partial_match
+    )
+    if warned_licenses:
+        _trigger_warn_on(warned_licenses, pkg_info)
 
 
 def _check_fail_on(
@@ -1681,30 +1805,44 @@ def _check_fail_on(
     partial_match: bool,
     pkg_info: _PackageInfo,
 ) -> None:
-    """Exit with an error if the package has a `--fail-on` license.
+    """Evaluate if the package has a `--fail-on` license and conditionally raise to exit with an error.
 
-    Does nothing if `fail_on_licenses` is empty.
+    Does nothing if `fail_on_licenses` is empty. Otherwise, if a license of
+    the package is a `--fail-on` license, the message is written to stderr
+    and the program exits with exit code 1.
+    See [GHI-397](https://github.com/raimon49/pip-licenses/issues/397)
+
+    Args:
+        license_names: The licenses of the package.
+        fail_on_licenses: The `--fail-on` licenses.
+        partial_match: True to use partial matching (`--partial-match`).
+        pkg_info: The information of the package.
 
     Raises:
-        SystemExit: when a `--fail-on` license is found (the message is also
-            written to stderr).
+        SystemExit: with exit code 1, when a `--fail-on` license is found.
+        ValueError: if `pkg_info` is falsey.
     """
     if not pkg_info:
         # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
         # raise the alarm the caller has a BUG
         raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
     if fail_on_licenses:
-        failed_licenses = (
-            case_insensitive_set_intersect(license_names, fail_on_licenses)
-            if not partial_match
-            else case_insensitive_partial_match_set_intersect(
+        failed_licenses: set[str]
+        if not partial_match:
+            failed_licenses = case_insensitive_set_intersect(
                 license_names, fail_on_licenses
             )
-        )
+        else:
+            failed_licenses = case_insensitive_partial_match_set_intersect(
+                license_names, fail_on_licenses
+            )
         if failed_licenses:
+            _fail_str_token: str = (
+                f"{LEGACY_TOKEN} "  # token followed by space
+            )
             _fail_message = (
                 "fail-on license {} was found for package {}:{}\n".format(
-                    "; ".join(sorted(failed_licenses)),
+                    _fail_str_token.join(sorted(failed_licenses)).rstrip(" "),
                     pkg_info["name"],
                     pkg_info["version"],
                 )
@@ -1719,37 +1857,52 @@ def _check_allow_only(
     partial_match: bool,
     pkg_info: _PackageInfo,
 ) -> None:
-    """Exit with an error if none of the package licenses is allowed.
+    """Evaluate if the package has an `--allow-only` license and conditionally raise to exit with an error.
 
-    Does nothing if `allow_only_licenses` is empty.
+    Does nothing if `allow_only_licenses` is empty. Otherwise, if none of
+    the licenses of the package is an `--allow-only` license, the message
+    is written to stderr and the program exits with exit code 1.
+    See [GHI-397](https://github.com/raimon49/pip-licenses/issues/397)
+
+    Args:
+        license_names: The licenses of the package.
+        allow_only_licenses: The `--allow-only` licenses.
+        partial_match: True to use partial matching (`--partial-match`).
+        pkg_info: The information of the package.
 
     Raises:
-        SystemExit: when no license of the package is in `--allow-only` (the
-            message is also written to stderr).
+        SystemExit: with exit code 1, when no license of the package is
+            allowed.
+        ValueError: if `pkg_info` is falsey.
     """
     if not pkg_info:
         # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
         # raise the alarm the caller has a BUG
         raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
     if allow_only_licenses:
-        uncommon_licenses = (
+        uncommon_licenses: set[str]
+        if not partial_match:
             # placeholder for case_and_type_insensitive_set_diff_helper(
-            case_insensitive_set_diff(license_names, allow_only_licenses)
-            if not partial_match
-            else set(
+            uncommon_licenses = case_insensitive_set_diff(
+                license_names, allow_only_licenses
+            )
+        else:
+            uncommon_licenses = set(
                 case_insensitive_partial_match_set_diff(
                     license_names, allow_only_licenses
                 )
             )
-        )
 
         if len(uncommon_licenses) == len(license_names):
+            _allow_str_token: str = (
+                f"{LEGACY_TOKEN} "  # token followed by space
+            )
             _not_allowed_message = (
                 "license {} not in allow-only licenses was found"
                 " for package {}:{}\n"
                 "Allowed licenses must be one of:\n\t{}\n\n"
             ).format(
-                "; ".join(sorted(uncommon_licenses)),
+                _allow_str_token.join(sorted(uncommon_licenses)).rstrip(" "),
                 pkg_info["name"],
                 pkg_info["version"],
                 "\n\t".join(sorted(allow_only_licenses)),
@@ -1760,7 +1913,7 @@ def _check_allow_only(
 
 def _process_package(
     pkg: Distribution,
-    args: Configuration,
+    conf: Configuration,
     *,
     ignore_pkgs_as_normalize: list[str],
     pkgs_as_normalize: list[str],
@@ -1770,14 +1923,28 @@ def _process_package(
 ) -> Union[_PackageInfo, None]:
     """Get the information of one package, after filtering and checking it.
 
-    Returns None if the package is filtered out (ignored, not selected, or
-    a system package). Otherwise runs the warn-on, fail-on and allow-only
-    checks (in that order) and returns the package information.
+    Args:
+        pkg: The installed package.
+        conf: The configuration.
+        ignore_pkgs_as_normalize: The normalized `--ignore-packages` values.
+        pkgs_as_normalize: The normalized `--packages` values.
+        fail_on_licenses: The `--fail-on` licenses.
+        allow_only_licenses: The `--allow-only` licenses.
+        warn_on_licenses: The `--warn-on` licenses.
+
+    Returns:
+        None if the package is filtered out (ignored, not selected, or a
+        system package). Otherwise, after running the warn-on, fail-on and
+        allow-only checks (in that order), the package information.
+
+    Raises:
+        SystemExit: with exit code 1, from the fail-on and allow-only checks.
+        ValueError: if `pkg` or `conf` is falsey.
     """
-    if not args or not pkg:
+    if not conf or not pkg:
         # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
         # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] pkg and args may not be Falsey.")
+        raise ValueError("[CWE-1287] pkg and conf may not be Falsey.")
     pkg_name = normalize_pkg_name(pkg.metadata["name"])
     pkg_version = normalize_version(pkg.metadata["version"])
     pkg_name_and_version = (
@@ -1785,20 +1952,22 @@ def _process_package(
     )
 
     if _is_ignored_package(
-        pkg_name, pkg_name_and_version, ignore_pkgs_as_normalize
+        pkg_name,
+        pkg_name_and_version,
+        ignore_pkgs_as_normalize=ignore_pkgs_as_normalize,
     ):
         return None
 
-    if _is_unselected_package(pkg_name, pkgs_as_normalize):
+    if _can_skip_unselected_package(pkg_name, pkgs_as_normalize):
         return None
 
-    if _is_excluded_system_package(pkg_name, args.include_from_system):
+    if _is_excluded_system_package(pkg_name, conf.include_from_system):
         return None
 
-    pkg_info = _get_pkg_info(pkg, **vars(args))
+    pkg_info = _get_pkg_info(pkg, **vars(conf))
 
     license_names = select_license_by_source(
-        args.from_,
+        conf.from_,
         cast(list[str], pkg_info["license_classifier"]),
         cast(str, pkg_info["license_metadata"]),
         cast(str, pkg_info["license_expression"]),
@@ -1806,13 +1975,13 @@ def _process_package(
     pkg_info["license"] = sorted(license_names)  # cached for API
 
     _check_warn_on(
-        license_names, warn_on_licenses, args.partial_match, pkg_info
+        license_names, warn_on_licenses, conf.partial_match, pkg_info
     )
     _check_fail_on(
-        license_names, fail_on_licenses, args.partial_match, pkg_info
+        license_names, fail_on_licenses, conf.partial_match, pkg_info
     )
     _check_allow_only(
-        license_names, allow_only_licenses, args.partial_match, pkg_info
+        license_names, allow_only_licenses, conf.partial_match, pkg_info
     )
     return pkg_info
 
@@ -1827,13 +1996,13 @@ def get_packages(
         _check_python_arg_for_search_path(config=args)
     )
     pkgs = importlib_metadata.distributions(path=search_paths)
-    ignore_pkgs_as_normalize = _extract_ignore_list(args=args)
-    pkgs_as_normalize = _extract_packages_list(args=args)
+    ignore_pkgs_as_normalize = _extract_ignored_set(conf=args)
+    pkgs_as_normalize = _extract_selected_set(conf=args)
 
-    # get the sets of fail-on, allow-only and warn-on licenses
-    fail_on_licenses = _extract_fail_list(args=args)
-    allow_only_licenses = _extract_allow_list(args=args)
-    warn_on_licenses = _extract_warn_list(args=args)
+    # filter None types out
+    fail_on_licenses = _filter_license_input(args.fail_on)
+    allow_only_licenses = _filter_license_input(args.allow_only)
+    warn_on_licenses = _filter_license_input(args.warn_on)
 
     found_any = False
     for pkg in pkgs:
