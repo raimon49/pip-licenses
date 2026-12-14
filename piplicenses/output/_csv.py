@@ -46,7 +46,7 @@ encodeable = Union[bytes, str]
 COMMA: str = ","
 """Just the comma in CSV."""
 
-_FORMULA_PREFIXES: tuple = ("=", "+", "-", "@", "\t")
+_FORMULA_PREFIXES: tuple = ("=", "+", "-", "@", "\t", "\r")
 """Cell prefixes that spreadsheet applications may evaluate as formulas.
 
 See [GHI-490](https://github.com/raimon49/pip-licenses/issues/490).
@@ -60,15 +60,14 @@ def _sanitize_cell_value(val: encodeable) -> str:
 
     RFC-4180 quoting alone does not stop spreadsheet applications from
     evaluating a cell as a formula when it starts with ``=``, ``+``, ``-``,
-    ``@`` or a tab. A leading apostrophe keeps the value inert while
-    preserving the original text after the quote-doubling pass.
+    ``@``, a tab or a carriage return (both listed for this problem by
+    OWASP's CSV injection page). A leading apostrophe keeps the value
+    inert while preserving the original text after the quote-doubling
+    pass.
 
     Not part of the public API.
     """
-    try:
-        text = cast(str, val)
-    except (UnicodeDecodeError, UnicodeEncodeError):  # pragma: no cover
-        text = str(val)
+    text = str(val)
     if text.startswith(_FORMULA_PREFIXES):
         return f"'{text}"
     return text

@@ -71,6 +71,14 @@ class CSVFormulaGuardTests(unittest.TestCase):
             _sanitize_cell_value("\tWEBSERVICE(x)"), "'\tWEBSERVICE(x)"
         )
 
+    def test_carriage_return_prefix_guarded(self) -> None:
+        # OWASP lists the carriage return next to the tab for this problem.
+        from piplicenses.output._csv import _sanitize_cell_value
+
+        self.assertEqual(
+            _sanitize_cell_value("\rWEBSERVICE(x)"), "'\rWEBSERVICE(x)"
+        )
+
     def test_normal_cells_unchanged(self) -> None:
         from piplicenses.output._csv import CSVPrettyTable
 
