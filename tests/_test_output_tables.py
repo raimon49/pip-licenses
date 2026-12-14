@@ -188,6 +188,48 @@ class CreateLicensesTableHelperTests(unittest.TestCase):
             pkg[FIELDS_TO_METADATA_KEYS["LicenseText"]],
         )
 
+    def test_format_legacy_license_scalar_field_without_license_file(
+        self,
+    ) -> None:
+        """A package without a license file lists UNKNOWN (GHI #485).
+
+        _get_pkg_info drops unknown legacy values, so the license_file
+        and license_text keys can be missing from pkg entirely. That
+        used to raise KeyError with --with-license-file.
+        """
+        pkg = self._pkg(license_files=[])
+        for field in ("LicenseFile", "LicenseText"):
+            with self.subTest(field=field):
+                self.assertNotIn(FIELDS_TO_METADATA_KEYS[field], pkg)
+                self.assertEqual(
+                    _format_legacy_license_scalar_field(field, pkg),
+                    LICENSE_UNKNOWN,
+                )
+
+    def test_format_legacy_license_scalar_field_empty_value(self) -> None:
+        pkg = self._pkg(license_file="", license_text="")
+        for field in ("LicenseFile", "LicenseText"):
+            with self.subTest(field=field):
+                self.assertEqual(
+                    _format_legacy_license_scalar_field(field, pkg),
+                    LICENSE_UNKNOWN,
+                )
+
+    def test_format_field_without_license_file(self) -> None:
+        """The --with-license-file fields must not raise (GHI #485)."""
+        args = create_parser().parse_args(
+            ["--format=plain", "--with-license-file"]
+        )
+        pkg = self._pkg(license_files=[])
+        for field in ("LicenseFile", "LicenseText"):
+            with (
+                self.subTest(field=field),
+                patch(_TABLES_VERSION, "6.0.2"),  # legacy branch is active
+            ):
+                self.assertEqual(
+                    _format_field(args, field, pkg), LICENSE_UNKNOWN
+                )
+
     def test_format_dynamic_field_value_by_format(self) -> None:
         value = ["LICENSE", "COPYING"]
         expected_list = ["COPYING", "LICENSE"]
