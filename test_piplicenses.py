@@ -2304,7 +2304,13 @@ def test_allow_only(monkeypatch: pytest.MonkeyPatch) -> None:
         "GNU General Public License (GPL)",
         "GNU Library or Lesser General Public License (LGPL)",
     )
-    allow_only_args = ["--allow-only={}".format(";".join(licenses))]
+    # Check a single known package, so that other packages installed in the
+    # environment (system packages in a distribution build root, for example)
+    # cannot be reported first.
+    allow_only_args = [
+        "--allow-only={}".format(";".join(licenses)),
+        "--packages=pluggy",
+    ]
     mocked_stdout = MockStdStream()
     mocked_stderr = MockStdStream()
     monkeypatch.setattr(sys.stdout, "write", mocked_stdout.write)
@@ -2355,6 +2361,7 @@ def test_allow_only_partial(monkeypatch: pytest.MonkeyPatch) -> None:
     allow_only_args = [
         "--partial-match",
         "--allow-only={}".format(";".join(licenses)),
+        "--packages=pluggy",
     ]
     mocked_stdout = MockStdStream()
     mocked_stderr = MockStdStream()
@@ -2399,7 +2406,10 @@ def test_allow_only_with_empty_tokens(
         "GNU Library or Lesser General Public License (LGPL)",
     )
     # leading/trailing and consecutive semicolons + spaces
-    allow_only_args = ["--allow-only= ; ;{};; ".format(";".join(licenses))]
+    allow_only_args = [
+        "--allow-only= ; ;{};; ".format(";".join(licenses)),
+        "--packages=pluggy",
+    ]
     mocked_stdout = MockStdStream()
     mocked_stderr = MockStdStream()
     monkeypatch.setattr(sys.stdout, "write", mocked_stdout.write)
