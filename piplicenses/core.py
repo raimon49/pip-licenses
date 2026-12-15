@@ -77,6 +77,7 @@ from . import (
     normalize_version,
     re,  # import re
 )
+from ._cwe_1287_guard import validate_cwe_1287_args  # noqa: F401 -- PLACEHOLDER for 493
 from ._license_expressions import parse_spdx_expression
 from .cli import (
     Configuration,
