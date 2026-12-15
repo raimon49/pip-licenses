@@ -78,7 +78,7 @@ from . import (
     normalize_version,
     re,  # import re
 )
-from ._cwe_1287_guard import validate_cwe_1287_args  # noqa: F401 -- PLACEHOLDER for 493
+from ._cwe_1287_guard import _raise_on_cwe_1287, validate_cwe_1287_args
 from ._license_expressions import parse_spdx_expression
 from .cli import (
     Configuration,
@@ -1568,6 +1568,17 @@ This is experimental in 6.0.x. Subject to change between versions. see also [GHI
 """
 
 
+# --- get_packages helpers (GHI-417) ---
+#
+# `get_packages` is split in four kinds of helpers, in this order:
+#   1. identify and filter the package (`_identify_package`,
+#      `_should_skip_package`, ...)
+#   2. collect the license information (`_collect_package_licenses`)
+#   3. apply the license audit policies (`_apply_license_policies`)
+#   4. deliver the result (the `yield` in `get_packages`)
+
+
+# --- 1. Identify and filter the package ---
 def _extract_ignored_set(
     conf: Union[Configuration, None] = None,
     *,
@@ -1693,11 +1704,11 @@ def _can_skip_unselected_package(
     return bool(pkgs_as_normalize) and pkg_name not in pkgs_as_normalize
 
 
-def _is_excluded_system_package(
+def _can_skip_excluded_system_package(
     pkg_name: str,
     include_from_system: bool,
 ) -> bool:
-    """Tell if the package is a system package that should be left out.
+    """Tell if the package can be skipped as an excluded system package.
 
     Args:
         pkg_name: The normalized package name.
@@ -1711,6 +1722,101 @@ def _is_excluded_system_package(
     return not include_from_system and pkg_name in SYSTEM_PACKAGES
 
 
+def _should_skip_package(
+    pkg_name: str,
+    pkg_name_and_version: str,
+    conf: Configuration,
+    *,
+    ignore_pkgs_as_normalize: list[str],
+    pkgs_as_normalize: list[str],
+) -> bool:
+    """Tell if the package is filtered out of the result.
+
+    A package is skipped if it is ignored (`--ignore-packages`), if it is not
+    one of the selected ones (`--packages`), or if it is a system package
+    and `--include-system` was not given.
+
+    Args:
+        pkg_name: The normalized package name.
+        pkg_name_and_version: The normalized `name:version` of the package.
+        conf: The configuration (`include_from_system` is read from it).
+        ignore_pkgs_as_normalize: The normalized `--ignore-packages` values,
+            as returned by `_extract_ignored_set`.
+        pkgs_as_normalize: The normalized `--packages` values, as returned
+            by `_extract_selected_set`.
+
+    Returns:
+        True if the package should be skipped. False if it is kept.
+
+    Raises:
+        ValueError: if `conf` is falsey.
+    """
+    _raise_on_cwe_1287(value=conf, name="conf")
+    return (
+        _is_ignored_package(
+            pkg_name,
+            pkg_name_and_version,
+            ignore_pkgs_as_normalize=ignore_pkgs_as_normalize,
+        )
+        or _can_skip_unselected_package(pkg_name, pkgs_as_normalize)
+        or _can_skip_excluded_system_package(
+            pkg_name, conf.include_from_system
+        )
+    )
+
+
+@validate_cwe_1287_args
+def _identify_package(pkg: Distribution) -> tuple[str, str]:
+    """Get the normalized identity of an installed package.
+
+    Args:
+        pkg: The installed package.
+
+    Returns:
+        A tuple of the normalized name and the normalized `name:version`
+        (same as `normalize_pkg_name_and_version`).
+
+    Raises:
+        ValueError: if `pkg` is falsey.
+    """
+    pkg_name = normalize_pkg_name(pkg.metadata["name"])
+    pkg_version = normalize_version(pkg.metadata["version"])
+    return pkg_name, f"{pkg_name}:{pkg_version}"
+
+
+# --- 2. Collect the license information ---
+@validate_cwe_1287_args
+def _collect_package_licenses(
+    pkg: Distribution,
+    conf: Configuration,
+) -> tuple[_PackageInfo, set[str]]:
+    """Collect the information and the licenses of one package.
+
+    The licenses are selected by source (`--from`) and cached sorted in
+    `pkg_info["license"]` for the API.
+
+    Args:
+        pkg: The installed package.
+        conf: The configuration.
+
+    Returns:
+        A tuple of the package information and the set of its license names.
+
+    Raises:
+        ValueError: if `pkg` or `conf` is falsey.
+    """
+    pkg_info = _get_pkg_info(pkg, **vars(conf))
+    license_names = select_license_by_source(
+        conf.from_,
+        cast(list[str], pkg_info["license_classifier"]),
+        cast(str, pkg_info["license_metadata"]),
+        cast(str, pkg_info["license_expression"]),
+    )
+    pkg_info["license"] = sorted(license_names)  # cached for API
+    return pkg_info, license_names
+
+
+# --- 3. Apply the license audit policies (warn, fail, allow) ---
 def _should_warn_on(
     license_names: set[str],
     warn_on_licenses: set[str],
@@ -1789,10 +1895,7 @@ def _check_warn_on(
     Raises:
         ValueError: if `pkg_info` is falsey.
     """
-    if not pkg_info:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
+    _raise_on_cwe_1287(value=pkg_info, name="pkg_info")
     warned_licenses = _should_warn_on(
         license_names, warn_on_licenses, partial_match
     )
@@ -1823,10 +1926,7 @@ def _check_fail_on(
         SystemExit: with exit code 1, when a `--fail-on` license is found.
         ValueError: if `pkg_info` is falsey.
     """
-    if not pkg_info:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
+    _raise_on_cwe_1287(value=pkg_info, name="pkg_info")
     if fail_on_licenses:
         failed_licenses: set[str]
         if not partial_match:
@@ -1876,10 +1976,7 @@ def _check_allow_only(
             allowed.
         ValueError: if `pkg_info` is falsey.
     """
-    if not pkg_info:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] pkg_info may not be Falsey.")
+    _raise_on_cwe_1287(value=pkg_info, name="pkg_info")
     if allow_only_licenses:
         uncommon_licenses: set[str]
         if not partial_match:
@@ -1912,86 +2009,64 @@ def _check_allow_only(
             raise SystemExit(_not_allowed_message, 1) from None
 
 
-def _process_package(
-    pkg: Distribution,
-    conf: Configuration,
+def _apply_license_policies(
+    license_names: set[str],
+    pkg_info: _PackageInfo,
     *,
-    ignore_pkgs_as_normalize: list[str],
-    pkgs_as_normalize: list[str],
+    warn_on_licenses: set[str],
     fail_on_licenses: set[str],
     allow_only_licenses: set[str],
-    warn_on_licenses: set[str],
-) -> Union[_PackageInfo, None]:
-    """Get the information of one package, after filtering and checking it.
+    partial_match: bool,
+) -> None:
+    """Apply the license audit policies to one package.
+
+    The policies run in this order: `--warn-on` (warns to stderr), then
+    `--fail-on` and `--allow-only` (exit with exit code 1). Each one does
+    nothing when its licenses are empty.
 
     Args:
-        pkg: The installed package.
-        conf: The configuration.
-        ignore_pkgs_as_normalize: The normalized `--ignore-packages` values.
-        pkgs_as_normalize: The normalized `--packages` values.
+        license_names: The licenses of the package.
+        pkg_info: The information of the package.
+        warn_on_licenses: The `--warn-on` licenses.
         fail_on_licenses: The `--fail-on` licenses.
         allow_only_licenses: The `--allow-only` licenses.
-        warn_on_licenses: The `--warn-on` licenses.
-
-    Returns:
-        None if the package is filtered out (ignored, not selected, or a
-        system package). Otherwise, after running the warn-on, fail-on and
-        allow-only checks (in that order), the package information.
+        partial_match: True to use partial matching (`--partial-match`).
 
     Raises:
         SystemExit: with exit code 1, from the fail-on and allow-only checks.
-        ValueError: if `pkg` or `conf` is falsey.
+        ValueError: if `pkg_info` is falsey.
     """
-    if not conf or not pkg:
-        # See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html)
-        # raise the alarm the caller has a BUG
-        raise ValueError("[CWE-1287] pkg and conf may not be Falsey.")
-    pkg_name = normalize_pkg_name(pkg.metadata["name"])
-    pkg_version = normalize_version(pkg.metadata["version"])
-    pkg_name_and_version = (
-        f"{pkg_name}:{pkg_version}"  # same as normalize_pkg_name_and_version
-    )
-
-    if _is_ignored_package(
-        pkg_name,
-        pkg_name_and_version,
-        ignore_pkgs_as_normalize=ignore_pkgs_as_normalize,
-    ):
-        return None
-
-    if _can_skip_unselected_package(pkg_name, pkgs_as_normalize):
-        return None
-
-    if _is_excluded_system_package(pkg_name, conf.include_from_system):
-        return None
-
-    pkg_info = _get_pkg_info(pkg, **vars(conf))
-
-    license_names = select_license_by_source(
-        conf.from_,
-        cast(list[str], pkg_info["license_classifier"]),
-        cast(str, pkg_info["license_metadata"]),
-        cast(str, pkg_info["license_expression"]),
-    )
-    pkg_info["license"] = sorted(license_names)  # cached for API
-
-    _check_warn_on(
-        license_names, warn_on_licenses, conf.partial_match, pkg_info
-    )
-    _check_fail_on(
-        license_names, fail_on_licenses, conf.partial_match, pkg_info
-    )
+    _check_warn_on(license_names, warn_on_licenses, partial_match, pkg_info)
+    _check_fail_on(license_names, fail_on_licenses, partial_match, pkg_info)
     _check_allow_only(
-        license_names, allow_only_licenses, conf.partial_match, pkg_info
+        license_names, allow_only_licenses, partial_match, pkg_info
     )
-    return pkg_info
 
 
+# --- 4. Deliver the result ---
+# NOTE: the parameter is still named `args` (not `conf`) because this is
+# public API and its name is not stable yet, see
+# [GHI-81](https://github.com/raimon49/pip-licenses/issues/81)
 def get_packages(
     args: Configuration,
 ) -> Iterator[
     dict[str, Union[str, list[str], dict[str, Union[str, list[str], None]]]]
 ]:
+    """Yield the information of each installed package that is kept.
+
+    Orchestrates the helpers: identify and filter the package, collect its
+    licenses, apply the license policies, and yield the result.
+
+    Args:
+        args: The configuration. (Experimental name, see GHI-81.)
+
+    Yields:
+        The information of each package (see `_PackageInfo`).
+
+    Raises:
+        SystemExit: with exit code 1, from the fail-on and allow-only
+            policies.
+    """
     # for now, let's over-simplify the search-path to a string list
     search_paths: list[str] = list(
         _check_python_arg_for_search_path(config=args)
@@ -2007,17 +2082,25 @@ def get_packages(
 
     found_any = False
     for pkg in pkgs:
-        pkg_info = _process_package(
-            pkg,
+        pkg_name, pkg_name_and_version = _identify_package(pkg)
+        if _should_skip_package(
+            pkg_name,
+            pkg_name_and_version,
             args,
             ignore_pkgs_as_normalize=ignore_pkgs_as_normalize,
             pkgs_as_normalize=pkgs_as_normalize,
+        ):
+            continue
+
+        pkg_info, license_names = _collect_package_licenses(pkg, args)
+        _apply_license_policies(
+            license_names,
+            pkg_info,
+            warn_on_licenses=warn_on_licenses,
             fail_on_licenses=fail_on_licenses,
             allow_only_licenses=allow_only_licenses,
-            warn_on_licenses=warn_on_licenses,
+            partial_match=args.partial_match,
         )
-        if pkg_info is None:
-            continue
 
         found_any = True
         yield pkg_info
