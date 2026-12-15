@@ -97,15 +97,21 @@ DYNAMIC_FIELD_NAMES: set[str] = {
 }
 
 
-# ordered: create_summary_table() adds each row as [count, license]
-SUMMARY_FIELD_NAMES: Sequence[str] = ("Count", "License")
+# unordered set (sorting should be done at output based on configuration)
+SUMMARY_FIELD_NAMES: set[str] = {
+    "Count",
+    "License",
+}
 
 
 # Morally, this should be typed as an ordered-set
 DEFAULT_OUTPUT_FIELDS: Sequence[str] = ("Name", "Version")
 
 
-SUMMARY_OUTPUT_FIELDS: Sequence[str] = ("Count", "License")
+SUMMARY_OUTPUT_FIELDS: set[str] = {
+    "Count",
+    "License",
+}
 
 
 PEP735_URL_KEY = "Project-URL"

@@ -1105,26 +1105,6 @@ class TestGetLicenses(CommandLineTestCase):
         warn_string = create_warn_string(args)
         self.assertTrue(len(warn_string) == 0)
 
-    def test_summary_columns(self) -> None:
-        # The summary rows are added as [count, license], so the field names
-        # must keep that order whatever PYTHONHASHSEED is.
-        self.assertEqual(
-            ["Count", "License"], list(piplicenses.SUMMARY_FIELD_NAMES)
-        )
-        self.assertEqual(
-            ["Count", "License"], list(piplicenses.SUMMARY_OUTPUT_FIELDS)
-        )
-
-        args = self.parser.parse_args(["--summary", "--format=json"])
-        self.assertEqual(["Count", "License"], get_output_fields(args))
-        rows = json.loads(create_output_string(args))
-        self.assertGreater(len(rows), 0)
-        for row in rows:
-            self.assertIsInstance(row["Count"], int)
-            self.assertIsInstance(row["License"], str)
-        licenses = [row["License"] for row in rows]
-        self.assertEqual(sorted(licenses), licenses)
-
     def test_summary_sort_by_count(self) -> None:
         summary_args = ["--summary", "--order=count"]
         args = self.parser.parse_args(summary_args)

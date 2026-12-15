@@ -24,12 +24,16 @@
 #
 
 
-"""Unit tests for the field helpers of piplicenses.output.tables (GHI #474).
+"""Unit tests for piplicenses.output.tables.
 
-These helpers are internal (not part of `__all__`), and are imported here
-explicitly only for unit testing.
+1. The field helpers of create_licenses_table (GHI #474). These helpers are
+   internal (not part of `__all__`), and are imported here explicitly only
+   for unit testing.
+2. The column order of create_summary_table.
 """
 
+import json
+from itertools import permutations
 from typing import Any, Union, cast
 
 # now import patch from unittest
@@ -38,6 +42,7 @@ from unittest.mock import patch
 # now import test fixtures
 from piplicenses.cli import Configuration, create_parser
 from piplicenses.constants import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
+from piplicenses.output import create_output_string, get_output_fields
 from piplicenses.output._html_helpers import wrap_ul
 from piplicenses.output.tables import (
     _LICENSE_SOURCE_FIELD_FORMATTERS,
@@ -295,4 +300,71 @@ class CreateLicensesTableHelperTests(unittest.TestCase):
                 self.assertEqual(
                     _format_field(args, field, pkg),
                     "from package attribute",
+                )
+
+
+class CreateSummaryTableTests(unittest.TestCase):
+    """Unit tests for the column order of the `--summary` output.
+
+    The summary field names are unordered sets, so their iteration order
+    depends on `PYTHONHASHSEED`. Each test replaces them with both possible
+    orders instead of relying on the seed of the test run.
+    """
+
+    _PACKAGES: tuple[dict[str, Any], ...] = (
+        {
+            "license_classifier": [],
+            "license_metadata": "MIT",
+            "license_expression": "",
+        },
+        {
+            "license_classifier": [],
+            "license_metadata": "Apache-2.0",
+            "license_expression": "",
+        },
+        {
+            "license_classifier": [],
+            "license_metadata": "MIT",
+            "license_expression": "",
+        },
+    )
+
+    def _summary(self, format_: str, field_names: tuple[str, ...]) -> str:
+        args = create_parser().parse_args(
+            ["--summary", "--from=meta", f"--format={format_}"]
+        )
+        with (
+            patch(
+                "piplicenses.output.tables.SUMMARY_FIELD_NAMES", field_names
+            ),
+            patch("piplicenses.output.SUMMARY_OUTPUT_FIELDS", field_names),
+            patch(
+                "piplicenses.output.tables.get_packages",
+                return_value=iter(self._PACKAGES),
+            ),
+        ):
+            self.assertEqual(get_output_fields(args), ["Count", "License"])
+            return create_output_string(args)
+
+    def test_summary_values_stay_under_their_field_name(self) -> None:
+        for field_names in permutations(("Count", "License")):
+            with self.subTest(field_names=field_names):
+                self.assertEqual(
+                    json.loads(self._summary("json", field_names)),
+                    [
+                        {"Count": 1, "License": "Apache-2.0"},
+                        {"Count": 2, "License": "MIT"},
+                    ],
+                )
+
+    def test_summary_columns_are_in_a_stable_order(self) -> None:
+        for field_names in permutations(("Count", "License")):
+            with self.subTest(field_names=field_names):
+                self.assertEqual(
+                    self._summary("csv", field_names).splitlines(),
+                    [
+                        '"Count","License"',
+                        '"1","Apache-2.0"',
+                        '"2","MIT"',
+                    ],
                 )
