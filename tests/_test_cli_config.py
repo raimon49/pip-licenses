@@ -170,6 +170,22 @@ class SerializationHelpersTests(unittest.TestCase):
             "leading;trailing",
         )
 
+    def test_serialize_to_semi_str_trims_whitespace_and_delimiters(
+        self,
+    ) -> None:
+        self.assertEqual(
+            config._serialize_to_semi_str(";\t;MIT\tOR Apache-2.0;BSD;\r\n;"),
+            "MIT\tOR Apache-2.0\\;BSD",
+        )
+
+    def test_serialize_to_semi_str_trims_before_deduplicating(self) -> None:
+        self.assertEqual(
+            config._serialize_to_semi_str(
+                ["\tMIT\n", "MIT", " Apache-2.0\r\n", ";\t;MIT;\n;"]
+            ),
+            "Apache-2.0;MIT",
+        )
+
 
 class SetOfStrTests(unittest.TestCase):
     def test_descriptor_class_access_and_default_value(self) -> None:

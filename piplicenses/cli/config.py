@@ -50,6 +50,7 @@ from dataclasses import (
     dataclass,
     field,
 )
+from string import whitespace
 from typing import (
     # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     Any,
@@ -419,12 +420,11 @@ def _normalize_as_set(
 
 def _serialize_to_semi_str(value: Iterable[str]) -> str:
     """
-    Serialize an iterable of strings for use with _normalize_as_set().
+    Serialize one string or an iterable of strings for _normalize_as_set().
 
-    LEGACY_TOKEN and backslashes are escaped with a backslash. Members are
-    sorted to produce deterministic output. Since _normalize_as_set()
-    strips fields and discards empty fields in serialized values, members
-    must not have leading or trailing whitespace.
+    Leading and trailing whitespace and delimiters are stripped before
+    deduplicating and sorting the members. Remaining delimiters and
+    backslashes are escaped with a backslash.
 
     The empty set is represented by LEGACY_TOKEN itself; splitting it
     produces only empty fields, which are discarded.
@@ -454,12 +454,11 @@ def _serialize_to_semi_str(value: Iterable[str]) -> str:
 
     """
     _validate_token()
-    # TODO: probably should use an internal helper function to "normalize" the whitespace
-    # but for now just use simple strip() (e.g., ignore the whitespace)
+    strip_chars = LEGACY_TOKEN + whitespace
     members = (
-        {value.strip(f"{LEGACY_TOKEN} ")}
+        {value.strip(strip_chars)}
         if isinstance(value, str)
-        else {str(item).strip(f"{LEGACY_TOKEN} ") for item in value}
+        else {str(item).strip(strip_chars) for item in value}
     )
 
     def _escape(member: str) -> str:
