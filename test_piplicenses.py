@@ -1362,7 +1362,9 @@ class TestUtilities(unittest.TestCase):
         _url_key_1 = "source"
         _url_key_2 = "documentation"
         _url_value_1 = None
-        _url_value_2 = "https://github.com/poetry-in-the-code/pip-licenses/docs"
+        _url_value_2 = (
+            "https://github.com/poetry-in-the-code/pip-licenses/docs"
+        )
         _url_key_comma_value_1 = f"{_url_key_1},    "
         _url_key_comma_value_2 = f"{_url_key_2}, {_url_value_2}"
 
@@ -1447,7 +1449,9 @@ class TestUtilities(unittest.TestCase):
         _url_key_1 = "source"
         _url_key_2 = "documentation"
         # _url_value_1 = None  # unused for this test
-        _url_value_2 = "https://github.com/poetry-in-the-code/pip-licenses/docs"
+        _url_value_2 = (
+            "https://github.com/poetry-in-the-code/pip-licenses/docs"
+        )
         _url_key_comma_value_1 = f"{_url_key_1},    "
         _url_key_comma_value_2 = f"{_url_key_2}, {_url_value_2}"
 
