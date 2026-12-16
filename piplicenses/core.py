@@ -1153,30 +1153,43 @@ def _filter_pkg_included_files(
 def _get_declared_license_texts(
     pkg: Distribution, filelist: Union[list[Union[str, None]], None]
 ) -> Union[list[Union[str, None]], None]:
-    """Prefer licenses/ over the .dist-info root for each declaration."""
+    """Keep the package info list interface. Output handles sorting."""
     if not filelist:
         return None
+    return [text for _, text in _find_declared_license_files(pkg, filelist)]
 
+
+def _find_declared_license_files(
+    pkg: Distribution, filelist: list[Union[str, None]]
+) -> set[tuple[str, str]]:
+    """Search licenses/ then the .dist-info root for each declaration.
+
+    Keep the first match per declaration, including its path so distinct
+    files with the same text remain distinct.
+    """
     paths = {
         "/".join(path.parts[1:]): path
         for path in pkg.files or ()
         if len(path.parts) >= 2 and path.parts[0].endswith(".dist-info")
     }
-    if not any(key.startswith("licenses/") for key in paths):
-        # Preserve the legacy search for distributions without licenses/.
-        return _get_pkg_license_texts_from_disk(pkg, filelist)
-
-    texts: list[Union[str, None]] = []
+    has_licenses_dir = any(key.startswith("licenses/") for key in paths)
+    matches: set[tuple[str, str]] = set()
     for name in filelist:
         if not name:
             continue
-        candidates = (
-            paths[key] for key in (f"licenses/{name}", name) if key in paths
-        )
-        filename, text = _read_pkg_included_file(pkg, candidates)
+        if not has_licenses_dir and name not in paths:
+            # Retain the legacy lookup outside the metadata directory.
+            filename, text = _get_pkg_included_file(pkg, name)
+        else:
+            candidates = (
+                paths[key]
+                for key in (f"licenses/{name}", name)
+                if key in paths
+            )
+            filename, text = _read_pkg_included_file(pkg, candidates)
         if filename:
-            texts.append(text)
-    return texts
+            matches.add((filename, text))
+    return matches
 
 
 def _get_pkg_license_texts_from_disk(
