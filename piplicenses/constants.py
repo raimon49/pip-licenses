@@ -200,7 +200,7 @@ LEGACY_NOTICE_BY_FILE_PATTERN = r"""NOTICE.*"""
 LEGACY_AUTHORS_BY_FILE_PATTERN = r"""[Aa][Uu][Tt][Hh][Oo][Rr][Ss].*"""
 
 
-# TODO: [GHI-394](https://github.com/raimon49/pip-licenses/issues/349)
+# TODO: [GHI-394](https://github.com/poetry-in-the-code/pip-licenses/issues/349)
 LICENSE_BY_OTHER_FILE_PATTERN = r"[Aa][Uu][Tt][Hh][Oo][Rr][Ss].*|[Cc][Oo][Pp][Yy][Ii][Nn][Gg].*|[Ll][Ee][Gg][Aa][Ll].*"
 
 # placeholder for classifier keys

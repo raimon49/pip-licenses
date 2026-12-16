@@ -12,7 +12,7 @@ FROM --platform="linux/${TARGETARCH}" python:3.14-slim-trixie AS pip-licenses
 # Set inherited values
 LABEL org.opencontainers.image.title="pip-licenses"
 LABEL org.opencontainers.image.description="Base image with pip-licenses installed."
-# pip-licences under: (MIT) https://github.com/raimon49/pip-licenses/blob/master/LICENSE
+# pip-licences under: (MIT) https://github.com/poetry-in-the-code/pip-licenses/blob/master/LICENSE
 # python3.14 image under: (MIT) https://github.com/docker-library/python/blob/master/LICENSE
 # python under: (PSF) https://docs.python.org/3/license.html#terms-and-conditions-for-accessing-or-otherwise-using-python
 # slim-trixie image under: (?) https://hub.docker.com/_/debian#license

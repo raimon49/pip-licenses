@@ -35,7 +35,7 @@ returns `None` so callers can retain their legacy whole-string behavior.
 """
 
 from typing import (
-    # See https://github.com/raimon49/pip-licenses/issues/360
+    # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     Literal,  # after python 3.11 see LiteralString too
     Union,
 )
@@ -52,7 +52,7 @@ from . import (
 _OR: Literal["OR"] = "OR"
 """Hardcoded 'OR' keyword.
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 
 Literally:
 
@@ -66,7 +66,7 @@ Literally:
 _AND: Literal["AND"] = "AND"
 """Hardcoded 'AND' keyword.
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 
 Literally:
 
@@ -80,7 +80,7 @@ Literally:
 _WITH: Literal["WITH"] = "WITH"
 """Hardcoded 'WITH' keyword.
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 
 Literally:
 
@@ -99,7 +99,7 @@ Literally:
 _OPN_TOK: Literal["("] = "("
 """Hardcoded '(' group token.
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 
 Literally:
 
@@ -113,7 +113,7 @@ Literally:
 _CLS_TOK: Literal[")"] = ")"
 """Hardcoded ')' group token.
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 
 Literally:
 

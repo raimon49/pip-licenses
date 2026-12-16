@@ -37,7 +37,7 @@ import sys
 from collections.abc import (
     Callable,
     Iterator,
-)  # See https://github.com/raimon49/pip-licenses/issues/360
+)  # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 
 # for typing
 from email.message import Message
@@ -48,7 +48,7 @@ from importlib.metadata import (
     PackagePath,
 )
 from typing import (
-    # See https://github.com/raimon49/pip-licenses/issues/360
+    # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     Any,
     Union,
     # NullableStr = Union[str, None]
@@ -91,7 +91,7 @@ from .sorting import (
     case_insensitive_set_intersect,
 )
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 NullableStrList = Union[list[Union[str, None]], None]
 
 SYSTEM_PACKAGES: list[str] = [
@@ -120,7 +120,7 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
     Each `Project-URL` entry is expected to contain exactly one comma
     separating the label and URL, for example::
 
-        Project-URL: Homepage, https://github.com/raimon49/pip-licenses
+        Project-URL: Homepage, https://github.com/poetry-in-the-code/pip-licenses
 
     Duplicate labels are merged into a list on the second occurrence of a key.
     The first value remains a string until a duplicate is encountered.
@@ -150,20 +150,20 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
         ...         return self._values if key == "Project-URL" else default
         ...
         >>> metadata = DummyMessage([
-        ...     "Homepage, https://github.com/raimon49/pip-licenses",
-        ...     "Bug Tracker, https://github.com/raimon49/pip-licenses/issues",
+        ...     "Homepage, https://github.com/poetry-in-the-code/pip-licenses",
+        ...     "Bug Tracker, https://github.com/poetry-in-the-code/pip-licenses/issues",
         ... ])
         >>> extract_urls(metadata)
-        {'homepage': 'https://github.com/raimon49/pip-licenses', 'bug tracker': 'https://github.com/raimon49/pip-licenses/issues'}
+        {'homepage': 'https://github.com/poetry-in-the-code/pip-licenses', 'bug tracker': 'https://github.com/poetry-in-the-code/pip-licenses/issues'}
 
         Duplicate labels are collected into a list:
 
         >>> metadata = DummyMessage([
-        ...     "Homepage, https://github.com/raimon49/pip-licenses",
+        ...     "Homepage, https://github.com/poetry-in-the-code/pip-licenses",
         ...     "Homepage, https://pypi.org/project/pip-licenses",
         ... ])
         >>> extract_urls(metadata)
-        {'homepage': ['https://github.com/raimon49/pip-licenses', 'https://pypi.org/project/pip-licenses']}
+        {'homepage': ['https://github.com/poetry-in-the-code/pip-licenses', 'https://pypi.org/project/pip-licenses']}
 
         Empty URLs become `None`:
 
@@ -181,7 +181,7 @@ def extract_urls(metadata: Message) -> dict[str, Union[str, list[str], None]]:
         if _norm_key in _urls:
             if not isinstance(_urls[_norm_key], list):
                 # mypy (v1.19.1 for Python v3.9) is a bit lost by this point, (See Discussion in PR #346)
-                # https://github.com/raimon49/pip-licenses/pull/346#discussion_r3661511932
+                # https://github.com/poetry-in-the-code/pip-licenses/pull/346#discussion_r3661511932
                 _urls[_norm_key] = [
                     _urls[_norm_key],  # type: ignore[list-item]  # ty: ignore[unused-type-ignore-comment]
                 ]
@@ -253,7 +253,7 @@ def extract_homepage(metadata: Message) -> Union[str, None]:
                 raise ValueError(
                     "BUG-242: If you encounter this error, please file a regression bug."
                     "You have found a regression bug caused by changes introduced by "
-                    "[GHI #242](https://github.com/raimon49/pip-licenses/issues/242)"
+                    "[GHI #242](https://github.com/poetry-in-the-code/pip-licenses/issues/242)"
                 ) from None
         return None
 
@@ -362,7 +362,7 @@ def extract_maintainers(metadata: Message) -> list[str]:
 # Value: TypeAlias = Union[str, list[str], dict[str, Union[str, list[str], None]], None]
 # E.g., Value: TypeAlias = Union[strs, dict[str, Union[strs, None]], None]
 # E.g., Value: TypeAlias = Optional[Union[strs, dict[str, Optional[strs]]]]
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 
 
 def case_and_type_insensitive_set_diff_helper(
@@ -583,7 +583,7 @@ def _get_pkg_info(
     for field_name, field_selector_fns in METADATA_KEYS.items():
         value = None
         for field_selector_fn in field_selector_fns:
-            # See https://github.com/raimon49/pip-licenses/issues/360
+            # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
             # Type hint of `Distribution.metadata` states `PackageMetadata`
             # but it's actually of type `email.message.Message`
             value = field_selector_fn(metadata)  # type: ignore[arg-type]
@@ -595,7 +595,7 @@ def _get_pkg_info(
         pkg_texts: Union[list[Union[str, None]], None] = (
             _get_pkg_license_texts_from_disk(
                 pkg,
-                # See https://github.com/raimon49/pip-licenses/issues/360
+                # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
                 # mypy demands this be a list[Union[str, None]] but
                 # we are actually checking for NoneType elements at runtime
                 # plus this is just a workaround to ensure no regressions,
@@ -609,7 +609,7 @@ def _get_pkg_info(
         )
         if (
             pkg_texts and None not in pkg_texts
-        ):  # https://github.com/raimon49/pip-licenses/pull/346#discussion_r3609573407
+        ):  # https://github.com/poetry-in-the-code/pip-licenses/pull/346#discussion_r3609573407
             pkg_info["license_texts"] = cast(list[str], pkg_texts)
 
     if _with_other_files:  # conditional for < v6+
@@ -619,7 +619,7 @@ def _get_pkg_info(
         pkg_other_texts: Union[list[Union[str, None]], None] = (
             _get_pkg_license_texts_from_disk(
                 pkg,
-                # See https://github.com/raimon49/pip-licenses/issues/360
+                # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
                 # mypy demands this be a list[Union[str, None]] but
                 # we are actually checking for NoneType elements at runtime
                 # plus this is just a workaround to ensure no regressions,
@@ -1256,7 +1256,7 @@ def _get_pkg_license_texts_from_disk(
                 )
                 if _fh:
                     license_texts.append(a_license_file_text)
-        # See https://github.com/raimon49/pip-licenses/issues/360
+        # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
         # mypy wants this be a list[Union[str, None]] but
         # we are typically returning a list of only strings or just '[]' at runtime,
         # (but explicitly not prohibiting both strings and NoneTypes together,
@@ -1494,7 +1494,7 @@ def fallback_license_retrieval(
 
     This behavior is deprecated as of version 6.0+ and should not
     be relied upon in new code.
-    See also https://github.com/raimon49/pip-licenses/issues/309
+    See also https://github.com/poetry-in-the-code/pip-licenses/issues/309
 
     Parameters:
     - pkg: The package object or identifier.

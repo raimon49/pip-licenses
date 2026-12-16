@@ -36,12 +36,12 @@ To be documented?
 import sys
 from collections.abc import (
     Callable,
-)  # See https://github.com/raimon49/pip-licenses/issues/360
+)  # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 
 # from pip-licenses.io.open -> _real_io_open -> open (mockable)
 from .. import open
 from . import (
-    # See https://github.com/raimon49/pip-licenses/issues/360
+    # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     Union,
     __pkgname__,  # noqa: F401 -- Re-export as part of data API
     __version__,  # noqa: F401 -- Re-export as part of data API
@@ -69,7 +69,7 @@ def save_if_needs(output_file: Union[str, None], output_string: str) -> None:
     Raises:
         SystemExit: on underling filesystem failures (OSError).
     """
-    # see [GHI-389](https://github.com/raimon49/pip-licenses/issues/389)
+    # see [GHI-389](https://github.com/poetry-in-the-code/pip-licenses/issues/389)
     if (
         output_file is None
         or (not isinstance(output_file, str))
