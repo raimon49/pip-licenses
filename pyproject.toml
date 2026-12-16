@@ -105,11 +105,11 @@ dev = [
 ]
 
 [project.urls]
-homepage = "https://github.com/raimon49/pip-licenses"
-issues = "https://github.com/raimon49/pip-licenses/issues"
-license = "https://raw.githubusercontent.com/raimon49/pip-licenses/HEAD/LICENSE"
-releasenotes = "https://github.com/raimon49/pip-licenses/releases"
-repository = "https://github.com/raimon49/pip-licenses.git"
+homepage = "https://github.com/poetry-in-the-code/pip-licenses"
+issues = "https://github.com/poetry-in-the-code/pip-licenses/issues"
+license = "https://raw.githubusercontent.com/poetry-in-the-code/pip-licenses/HEAD/LICENSE"
+releasenotes = "https://github.com/poetry-in-the-code/pip-licenses/releases"
+repository = "https://github.com/poetry-in-the-code/pip-licenses.git"
 
 #[project.readme]
 #file = "README.md"

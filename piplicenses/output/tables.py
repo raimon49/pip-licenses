@@ -179,7 +179,7 @@ def _handle_multiple_value_field(
 
 
 # The package information mapping yielded by piplicenses.core.get_packages
-# See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+# See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
 _PackageInfo = dict[
     str, Union[str, list[str], dict[str, Union[str, list[str], None]]]
 ]
@@ -190,7 +190,7 @@ def _format_license_field(
     pkg: _PackageInfo,
 ) -> Union[
     SetLike, str, None
-]:  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+]:  # See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
     """Format the "License" field from the sources selected by `--from`.
 
     The selected license names are sorted and joined with `"; "`.
@@ -273,7 +273,7 @@ def _format_legacy_license_scalar_field(field: str, pkg: _PackageInfo) -> str:
 
 def _format_dynamic_field_value(
     args: Configuration,
-    field: str,  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+    field: str,  # See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
     value: Union[str, list[str], dict[str, Union[str, list[str], None]]],
 ) -> Union[str, list[str]]:
     """Format the non-empty value of a dynamic (v6) field for the format.
@@ -328,7 +328,7 @@ def _format_field(
     args: Configuration, field: str, pkg: _PackageInfo
 ) -> Union[
     SetLike, str, None
-]:  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+]:  # See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
     """Format the value of one output `field` for one package `pkg`."""
     if field == "License":
         return _format_license_field(args, pkg)

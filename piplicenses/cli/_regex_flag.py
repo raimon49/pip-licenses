@@ -30,18 +30,18 @@
 
 This is not part of the public API.
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 """
 
 import re
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # should just bridge this import
 from enum import (
     Flag,
 )
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 _PATTERN_TYPE = type(re.compile("", re.VERBOSE))
 """Not part of the public API."""
 
@@ -52,7 +52,7 @@ Not part of the public API. Subject to sudden changes, or removal.
 """
 
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # morally this is a special boolean of typing.TypeIs[re.Pattern] but that requires python3.13+
 # see typing.TypeIs
 def _is_pattern(value: object) -> bool:
