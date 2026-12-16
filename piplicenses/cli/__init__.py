@@ -37,12 +37,13 @@ import sys
 
 # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # should just bridge this import
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from enum import Enum  # used by helper _expand_help
 from importlib import (
     metadata as importlib_metadata,  # noqa: F401 -- (used by piplicenses.core)
 )
 from pathlib import Path
+from typing import Any
 
 from .. import (
     LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.cli.config)
@@ -160,12 +161,18 @@ class CompatibleArgumentParser(argparse.ArgumentParser):
         self,
         args: Union[Sequence[str], None] = None,
         namespace: Union[argparse.Namespace, None] = None,
+        *,
+        overrides: Union[Mapping[str, Any], None] = None,
     ) -> Configuration:
+        """Parse and validate the final configuration, including any overrides."""
         ns = super().parse_args(
             args=args if args and len(args) > 0 else [],
             namespace=namespace or None,
         )
-        cfg = Configuration(**vars(ns))  # convert Namespace -> dataclass
+        values = vars(ns).copy()
+        if overrides is not None:
+            values.update(overrides)
+        cfg = Configuration(**values)
         self._verify_args(cfg)
         return cfg
 

@@ -24,10 +24,13 @@
 
 import io  # noqa: I001 -- order matters
 from contextlib import redirect_stderr, redirect_stdout
-from types import SimpleNamespace
+from pathlib import Path
 from typing import Any, Union
 
+import pytest
+
 import piplicenses.__main__ as mainmod
+from piplicenses.cli import create_parser
 
 from . import argparse
 from . import unittest
@@ -44,7 +47,7 @@ class DummyConfig:
 
 
 def make_fake_parser(seen: dict[str, Any], values: dict[str, Any]) -> Any:  # noqa: ANN401 -- intentionally dynamically typed
-    """Build a parser stub that records CLI args and returns a namespace.
+    """Build a parser stub that records CLI args and returns a configuration.
 
     The stub intentionally keeps the interface minimal and specific to the
     behaviour exercised by the tests.
@@ -53,10 +56,12 @@ def make_fake_parser(seen: dict[str, Any], values: dict[str, Any]) -> Any:  # no
     class FakeParser:
         """Minimal parser stub used to verify argv handling."""
 
-        def parse_args(self, args: list[str]) -> SimpleNamespace:
-            """Record the parsed arguments and return a namespace-like object."""
+        def parse_args(
+            self, args: list[str], *, overrides: dict[str, Any]
+        ) -> DummyConfig:
+            """Record the parsed arguments and return the merged configuration."""
             seen["args"] = list(args)
-            return SimpleNamespace(**values)
+            return DummyConfig(**{**values, **overrides})
 
     return FakeParser()
 
@@ -168,7 +173,6 @@ class MainFunctionTests(unittest.TestCase):
                 mainmod.sys, "argv", ["piplicenses", "--from", "meta"]
             ),
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="output"
             ),
@@ -190,7 +194,6 @@ class MainFunctionTests(unittest.TestCase):
         seen, save_state, parser = install_main_stubs()
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="output"
             ),
@@ -211,7 +214,6 @@ class MainFunctionTests(unittest.TestCase):
         _, save_state, parser = install_main_stubs()
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="output"
             ),
@@ -236,7 +238,6 @@ class MainFunctionTests(unittest.TestCase):
         )
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="report"
             ),
@@ -269,7 +270,6 @@ class MainFunctionTests(unittest.TestCase):
         )
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="report"
             ),
@@ -292,7 +292,6 @@ class MainFunctionTests(unittest.TestCase):
         _, save_state, parser = install_main_stubs()
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod,
                 "create_output_string",
@@ -318,7 +317,6 @@ class MainFunctionTests(unittest.TestCase):
         _, save_state, parser = install_main_stubs()
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod,
                 "create_output_string",
@@ -342,7 +340,6 @@ class MainFunctionTests(unittest.TestCase):
         _, save_state, parser = install_main_stubs(warn_string="warning")
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="report"
             ),
@@ -368,7 +365,6 @@ class MainFunctionTests(unittest.TestCase):
         _, save_state, parser = install_main_stubs(warn_string="warning")
         with (
             patch.object(mainmod, "create_parser", return_value=parser),
-            patch.object(mainmod, "Configuration", DummyConfig),
             patch.object(
                 mainmod, "create_output_string", return_value="report"
             ),
@@ -388,6 +384,114 @@ class MainFunctionTests(unittest.TestCase):
             with redirect_stderr(stderr):
                 self.assertEqual(mainmod.main(), 2)
             self.assertIn("warning", stderr.getvalue())
+
+
+@pytest.mark.parametrize(
+    ("argv", "kwargs", "diagnostic"),
+    [
+        ([], {"overrides": {"partial_match": True}}, "require at least one"),
+        (
+            ["--partial-match", "--fail-on", "MIT"],
+            {"overrides": {"fail_on": "Apache"}, "fail_on": []},
+            "require at least one",
+        ),
+        (
+            ["--filter-strings"],
+            {"filter_code_page": "not-a-real-encoding"},
+            "invalid code page 'not-a-real-encoding'",
+        ),
+        ([], {"filter_code_page": "utf8"}, "requires the '--filter-strings'"),
+        (
+            ["--filter-strings", "--filter-code-page", "utf8"],
+            {"filter_strings": False},
+            "requires the '--filter-strings'",
+        ),
+        (
+            ["--unknown-option"],
+            {"partial_match": False},
+            "unrecognized arguments",
+        ),
+    ],
+)
+def test_main_rejects_invalid_effective_options(
+    argv: list[str],
+    kwargs: dict[str, Any],
+    diagnostic: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with (
+        patch.object(mainmod, "create_output_string") as report,
+        patch.object(mainmod, "save_if_needs") as save,
+        pytest.raises(SystemExit) as exc_info,
+    ):
+        mainmod.main(argv=argv, **kwargs)
+
+    assert exc_info.value.code == 2
+    captured = capsys.readouterr()
+    assert diagnostic in captured.err
+    assert captured.out == ""
+    report.assert_not_called()
+    save.assert_not_called()
+
+
+def test_main_accepts_override_that_supplies_required_value(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with (
+        patch.object(
+            mainmod, "create_output_string", return_value="report"
+        ) as report,
+        patch.object(mainmod, "save_if_needs") as save,
+    ):
+        assert (
+            mainmod.main(
+                argv=["--partial-match"], overrides={"fail_on": "MIT"}
+            )
+            == 0
+        )
+
+    config = report.call_args.args[0]
+    assert config.partial_match is True
+    assert config.fail_on == {"MIT"}
+    save.assert_called_once_with(None, "report")
+
+
+def test_main_accepts_false_keyword_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with (
+        patch.object(
+            mainmod, "create_output_string", return_value="report"
+        ) as report,
+        patch.object(mainmod, "save_if_needs"),
+    ):
+        assert mainmod.main(argv=["--partial-match"], partial_match=False) == 0
+
+    assert report.call_args.args[0].partial_match is False
+
+
+def test_direct_parser_checks_options_without_overrides(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    parser = create_parser(str(tmp_path / "pyproject.toml"))
+    with pytest.raises(SystemExit) as exc_info:
+        parser.parse_args(["--partial-match"])
+
+    assert exc_info.value.code == 2
+    assert "require at least one" in capsys.readouterr().err
+
+
+def test_main_preserves_unknown_override_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(TypeError, match="unknown_option"):
+        mainmod.main(argv=[], unknown_option=True)
 
 
 if __name__ == "__main__":
