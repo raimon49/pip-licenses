@@ -100,6 +100,7 @@ else:  # WIP DO NOT RELEASE 6.1 with this
 from piplicenses.cli.config import Configuration
 from piplicenses.core import (
     _filter_string,
+    _read_pkg_included_file,
     extract_authors,
     extract_maintainers,
 )
@@ -645,6 +646,41 @@ class TestGetLicenses(CommandLineTestCase):
 
         self.assertEqual(row["LicenseFiles"], sorted(files))
         self.assertEqual(row["LicenseTexts"], sorted(files.values()))
+
+    def test_declared_license_files_at_metadata_root(self) -> None:
+        """A nested declaration also works without a licenses/ directory."""
+        args = self.parser.parse_args(
+            ["--with-license-files", "--format=json", "--packages=demo"]
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            info = Path(tmp) / "demo-1.0.dist-info"
+            (info / "vendor").mkdir(parents=True)
+            (Path(tmp) / "demo").mkdir()
+            (Path(tmp) / "demo/COPYING").write_text("legacy", encoding="utf-8")
+            (info / "vendor/LICENSE").write_text("same", encoding="utf-8")
+            (info / "NOTICE").write_text("same", encoding="utf-8")
+            (info / "RECORD").write_text(
+                f"{info.name}/vendor/LICENSE,,\n{info.name}/NOTICE,,\n"
+                "demo/COPYING,,\n",
+                encoding="utf-8",
+            )
+            (info / "METADATA").write_text(
+                "Metadata-Version: 2.4\nName: demo\nVersion: 1.0\n"
+                "License-File: vendor/LICENSE\nLicense-File: NOTICE\n"
+                "License-File: COPYING\nLicense-File: \nLicense-File: missing.txt\n",
+                encoding="utf-8",
+            )
+            with patch("sys.path", [tmp]):
+                row = json.loads(create_output_string(args))[0]
+
+        self.assertEqual(row["LicenseTexts"], ["legacy", "same", "same"])
+
+    def test_empty_included_paths(self) -> None:
+        pkg = Mock(spec=Distribution)
+        self.assertEqual(
+            _read_pkg_included_file(pkg, ()), (None, LICENSE_UNKNOWN)
+        )
+        pkg.locate_file.assert_not_called()
 
     def test_with_license_files_html(self) -> None:
         with_license_file_args = ["--format=html", "--with-license-files"]
