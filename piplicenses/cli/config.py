@@ -423,8 +423,9 @@ def _serialize_to_semi_str(value: Iterable[str]) -> str:
     Serialize one string or an iterable of strings for _normalize_as_set().
 
     Leading and trailing whitespace and delimiters are stripped before
-    deduplicating and sorting the members. Remaining delimiters and
-    backslashes are escaped with a backslash.
+    deduplicating and sorting the members. When the result contains a
+    delimiter, each literal delimiter and backslash is escaped with a
+    backslash. A single member without a delimiter is returned verbatim.
 
     The empty set is represented by LEGACY_TOKEN itself; splitting it
     produces only empty fields, which are discarded.
@@ -461,16 +462,21 @@ def _serialize_to_semi_str(value: Iterable[str]) -> str:
         else {str(item).strip(strip_chars) for item in value}
     )
 
+    if not members:
+        return LEGACY_TOKEN
+
+    if len(members) == 1:
+        (member,) = members
+        if LEGACY_TOKEN not in member:
+            return member
+
     def _escape(member: str) -> str:
         # Escape backslashes first so newly added escapes are not escaped
         # again when LEGACY_TOKEN is escaped.
-        return member.replace("\\\\", "\\").replace(
+        return member.replace("\\", "\\\\").replace(
             LEGACY_TOKEN,
             "\\" + LEGACY_TOKEN,
         )
-
-    if not members:
-        return LEGACY_TOKEN
 
     return LEGACY_TOKEN.join(_escape(member) for member in sorted(members))
 

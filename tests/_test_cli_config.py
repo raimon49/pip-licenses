@@ -186,6 +186,23 @@ class SerializationHelpersTests(unittest.TestCase):
             "Apache-2.0;MIT",
         )
 
+    def test_serialize_to_semi_str_round_trips_literal_backslashes(
+        self,
+    ) -> None:
+        cases = (
+            (["A\\\n", "B"], r"A\\;B", {"A\\", "B"}),
+            (r"A\;B", r"A\\\;B", {r"A\;B"}),
+            ([r"A\\B", "C"], r"A\\\\B;C", {r"A\\B", "C"}),
+            (r"C:\\path", r"C:\\path", {r"C:\\path"}),
+        )
+        for value, expected, normalized in cases:
+            with self.subTest(value=value):
+                serialized = config._serialize_to_semi_str(value)
+                self.assertEqual(serialized, expected)
+                self.assertEqual(
+                    config._normalize_as_set(serialized), normalized
+                )
+
 
 class SetOfStrTests(unittest.TestCase):
     def test_descriptor_class_access_and_default_value(self) -> None:
