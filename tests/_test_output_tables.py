@@ -26,10 +26,11 @@
 
 """Unit tests for piplicenses.output.tables.
 
-1. The field helpers of create_licenses_table (GHI #474). These helpers are
-   internal (not part of `__all__`), and are imported here explicitly only
-   for unit testing.
-2. The column order of create_summary_table.
+Tests for `create_licenses_table` field helpers (GHI #474) and
+`create_summary_table` column order.
+
+The field helpers are internal (not part of `__all__`), so they are
+imported explicitly here for unit testing.
 """
 
 import json
@@ -41,6 +42,13 @@ from unittest.mock import patch
 
 # now import test fixtures
 from piplicenses.cli import Configuration, create_parser
+from piplicenses.cli.pseudo_choices import (
+    FormatArg,
+    FromArg,
+    OrderArg,
+    get_value_from_enum,
+    value_to_enum_key,
+)
 from piplicenses.constants import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
 from piplicenses.output import create_output_string, get_output_fields
 from piplicenses.output._html_helpers import wrap_ul
@@ -309,29 +317,63 @@ class CreateSummaryTableTests(unittest.TestCase):
     The summary field names are unordered sets, so their iteration order
     depends on `PYTHONHASHSEED`. Each test replaces them with both possible
     orders instead of relying on the seed of the test run.
+
+    The packages are chosen so that sorting by count and sorting by license
+    give different row orders, and two licenses share the same count.
     """
 
-    _PACKAGES: tuple[dict[str, Any], ...] = (
+    _PACKAGES: tuple[dict[str, Any], ...] = tuple(
         {
             "license_classifier": [],
-            "license_metadata": "MIT",
+            "license_metadata": license,
             "license_expression": "",
-        },
-        {
-            "license_classifier": [],
-            "license_metadata": "Apache-2.0",
-            "license_expression": "",
-        },
-        {
-            "license_classifier": [],
-            "license_metadata": "MIT",
-            "license_expression": "",
-        },
+        }
+        for license in (
+            "MIT",
+            "ISC",
+            "BSD-3-Clause",
+            "MIT",
+            "Apache-2.0",
+            "BSD-3-Clause",
+            "MIT",
+        )
     )
 
-    def _summary(self, format_: str, field_names: tuple[str, ...]) -> str:
-        args = create_parser().parse_args(
-            ["--summary", "--from=meta", f"--format={format_}"]
+    # rows as (Count, License), in the order each --order is expected to give
+    _BY_LICENSE: tuple[tuple[int, str], ...] = (
+        (1, "Apache-2.0"),
+        (2, "BSD-3-Clause"),
+        (1, "ISC"),
+        (3, "MIT"),
+    )
+    _BY_COUNT: tuple[tuple[int, str], ...] = (
+        (1, "Apache-2.0"),
+        (1, "ISC"),
+        (2, "BSD-3-Clause"),
+        (3, "MIT"),
+    )
+
+    def _summary(
+        self,
+        format_: str,
+        field_names: tuple[str, ...],
+        order: str = "license",
+    ) -> str:
+        """Return the `--summary` output with the field-name sets patched.
+
+        The summary field names are unordered sets, so the order they
+        iterate in is not something a test can choose. This helper patches
+        them with an explicit tuple (`field_names`), so that each test can
+        check every iteration order, independent of `PYTHONHASHSEED`.
+
+        `Configuration` is built directly, rather than parsed from command
+        line arguments, so these tests do not depend on argument parsing.
+        """
+        args: Configuration = Configuration(
+            from_=get_value_from_enum(FromArg, "meta"),
+            format_=get_value_from_enum(FormatArg, value_to_enum_key(format_)),
+            order=get_value_from_enum(OrderArg, value_to_enum_key(order)),
+            summary=True,
         )
         with (
             patch(
@@ -352,8 +394,8 @@ class CreateSummaryTableTests(unittest.TestCase):
                 self.assertEqual(
                     json.loads(self._summary("json", field_names)),
                     [
-                        {"Count": 1, "License": "Apache-2.0"},
-                        {"Count": 2, "License": "MIT"},
+                        {"Count": count, "License": license}
+                        for count, license in self._BY_LICENSE
                     ],
                 )
 
@@ -362,9 +404,28 @@ class CreateSummaryTableTests(unittest.TestCase):
             with self.subTest(field_names=field_names):
                 self.assertEqual(
                     self._summary("csv", field_names).splitlines(),
-                    [
-                        '"Count","License"',
-                        '"1","Apache-2.0"',
-                        '"2","MIT"',
+                    ['"Count","License"']
+                    + [
+                        f'"{count}","{license}"'
+                        for count, license in self._BY_LICENSE
                     ],
                 )
+
+    def test_summary_order(self) -> None:
+        for order, expected in (
+            ("count", self._BY_COUNT),
+            ("license", self._BY_LICENSE),
+            # --order=name has no Name column in the summary, so the rows
+            # are sorted by license
+            ("name", self._BY_LICENSE),
+        ):
+            for field_names in permutations(("Count", "License")):
+                with self.subTest(order=order, field_names=field_names):
+                    self.assertEqual(
+                        self._summary("csv", field_names, order).splitlines(),
+                        ['"Count","License"']
+                        + [
+                            f'"{count}","{license}"'
+                            for count, license in expected
+                        ],
+                    )

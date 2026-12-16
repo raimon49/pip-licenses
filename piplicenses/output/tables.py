@@ -378,6 +378,8 @@ def create_summary_table(args: Configuration) -> PrettyTable:
     fields = sorted(SUMMARY_FIELD_NAMES)
     table = factory_styled_table_with_args(args, fields)
     for license, count in counts.items():
+        if not license or not isinstance(count, int):  # pragma: no cover
+            continue  # don't report falsey stuff (e.g., None, "", '', etc.) in summary
         values: dict[str, Union[int, str]] = {
             "Count": count,
             "License": license,
