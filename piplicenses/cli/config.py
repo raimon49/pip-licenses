@@ -50,6 +50,7 @@ from dataclasses import (
     dataclass,
     field,
 )
+from string import whitespace
 from typing import (
     # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     Any,
@@ -421,10 +422,14 @@ def _serialize_to_semi_str(value: Iterable[str]) -> str:
     """
     Serialize an iterable of strings for use with _normalize_as_set().
 
-    LEGACY_TOKEN and backslashes are escaped with a backslash. Members are
-    sorted to produce deterministic output. Since _normalize_as_set()
-    strips fields and discards empty fields in serialized values, members
-    must not have leading or trailing whitespace.
+    Strip ASCII whitespace and delimiters from the ends of each member
+    so that padding does not create duplicates in the sorted output.
+    Nonbreaking spaces are preserved, including consecutive ones.
+
+    >>> _serialize_to_semi_str({' ;; GHI-404'}) == 'GHI-404'
+    True
+    >>> _serialize_to_semi_str({' \\t;; GHI-404'}) == 'GHI-404'
+    True
 
     The empty set is represented by LEGACY_TOKEN itself; splitting it
     produces only empty fields, which are discarded.
@@ -454,12 +459,20 @@ def _serialize_to_semi_str(value: Iterable[str]) -> str:
 
     """
     _validate_token()
-    # TODO: probably should use an internal helper function to "normalize" the whitespace
-    # but for now just use simple strip() (e.g., ignore the whitespace)
+    strip_chars = LEGACY_TOKEN + whitespace
+
+    def _trim(item: str) -> str:
+        trimmed = item.strip(strip_chars)
+        # Exposing a trailing backslash would escape the next separator.
+        # Keep the legacy suffix in that case.
+        if trimmed.endswith("\\"):
+            return item.lstrip(strip_chars).rstrip(LEGACY_TOKEN + " ")
+        return trimmed
+
     members = (
-        {value.strip(f"{LEGACY_TOKEN} ")}
+        {_trim(value)}
         if isinstance(value, str)
-        else {str(item).strip(f"{LEGACY_TOKEN} ") for item in value}
+        else {_trim(str(item)) for item in value}
     )
 
     def _escape(member: str) -> str:

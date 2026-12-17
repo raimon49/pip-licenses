@@ -170,6 +170,61 @@ class SerializationHelpersTests(unittest.TestCase):
             "leading;trailing",
         )
 
+    def test_serialize_to_semi_str_trims_whitespace_and_delimiters(
+        self,
+    ) -> None:
+        self.assertEqual(
+            config._serialize_to_semi_str(";\t;MIT\tOR Apache-2.0;BSD;\r\n;"),
+            "MIT\tOR Apache-2.0\\;BSD",
+        )
+
+    def test_serialize_to_semi_str_trims_before_deduplicating(self) -> None:
+        self.assertEqual(
+            config._serialize_to_semi_str(
+                ["\tMIT\n", "MIT", " Apache-2.0\r\n", ";\t;MIT;\n;"]
+            ),
+            "Apache-2.0;MIT",
+        )
+
+    def test_serialize_to_semi_str_boundary_cases(self) -> None:
+        cases = (
+            ("trailing delimiter and newline", {"MIT;\n"}, "MIT", {"MIT"}),
+            ("mixed empty members", ["", "\t;\n", "MIT"], ";MIT", {"MIT"}),
+            (
+                "nonbreaking spaces",
+                "\u00a0MIT\u00a0",
+                "\u00a0MIT\u00a0",
+                {"MIT"},
+            ),
+            (
+                "consecutive nonbreaking spaces",
+                "\u00a0\u00a0MIT\u00a0\u00a0",
+                "\u00a0\u00a0MIT\u00a0\u00a0",
+                {"MIT"},
+            ),
+        )
+        for case, value, expected, normalized in cases:
+            with self.subTest(case=case):
+                serialized = config._serialize_to_semi_str(value)
+                self.assertEqual(serialized, expected)
+                self.assertEqual(
+                    config._normalize_as_set(serialized), normalized
+                )
+
+    def test_serialize_to_semi_str_preserves_legacy_escapes(self) -> None:
+        cases = (
+            (["A\\\n", "B"], "A\\\n;B", {"A\\", "B"}),
+            (r"A\;B", r"A\\;B", {"A\\", "B"}),
+            ([r"A\B", "C"], r"A\B;C", {r"A\B", "C"}),
+        )
+        for value, expected, normalized in cases:
+            with self.subTest(value=value):
+                serialized = config._serialize_to_semi_str(value)
+                self.assertEqual(serialized, expected)
+                self.assertEqual(
+                    config._normalize_as_set(serialized), normalized
+                )
+
 
 class SetOfStrTests(unittest.TestCase):
     def test_descriptor_class_access_and_default_value(self) -> None:
