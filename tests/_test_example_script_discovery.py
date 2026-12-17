@@ -43,6 +43,7 @@ from . import (
     unittest,
 )
 from ._readme_utils import (
+    default_examples_dir,
     discover_examples,
 )
 
@@ -57,8 +58,7 @@ class TestExampleScriptDiscovery(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         """Set up class-level fixtures."""
-        repo_root = Path(__file__).parent.parent
-        cls.examples_dir = repo_root / "docs" / "examples"
+        cls.examples_dir = default_examples_dir()
         cls.discovered_examples = discover_examples(cls.examples_dir)
 
     def test_examples_directory_exists(self) -> None:

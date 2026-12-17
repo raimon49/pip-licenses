@@ -43,6 +43,7 @@ from . import (
     unittest,
 )
 from ._readme_utils import (
+    README_PATH,
     discover_examples,
     load_readme,
 )
@@ -63,8 +64,7 @@ class TestExampleReproducibility(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         """Set up class-level fixtures."""
-        repo_root = Path(__file__).parent.parent
-        cls.readme_path = repo_root / "README.md"
+        cls.readme_path = README_PATH
         cls.readme_content = load_readme(cls.readme_path)
         cls.discovered_examples = discover_examples()
 
