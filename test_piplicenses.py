@@ -1300,6 +1300,18 @@ class TestUtilities(unittest.TestCase):
             },
         )
 
+    def test_extract_urls_raises_on_project_url_without_comma(self) -> None:
+        """Test that piplicenses.core.extract_urls raises on spec violations."""
+        _invalid_metadata = TestUtilities._mock_metadata(
+            [
+                "https://github.com/raimon49/pip-licenses",
+                "Homepage, https://pypi.org/project/pip-licenses",
+            ]
+        )
+        with self.assertRaises(ValueError):
+            extract_urls(_invalid_metadata)
+        # TODO: test raise on labels longer than length 32
+
     def test_extract_urls_empty_value_becomes_none(self) -> None:
         metadata = TestUtilities._mock_metadata(["Source Code,   "])
         self.assertEqual(
