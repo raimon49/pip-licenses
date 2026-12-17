@@ -78,7 +78,7 @@ from . import (
     normalize_version,
     re,  # import re
 )
-from ._cwe_1287_guard import _raise_on_cwe_1287, validate_cwe_1287_args
+from ._cwe_1287_guard import validate_cwe_1287_args
 from ._license_expressions import parse_spdx_expression
 from .cli import (
     Configuration,
@@ -1725,10 +1725,11 @@ def _can_skip_excluded_system_package(
 def _should_skip_package(
     pkg_name: str,
     pkg_name_and_version: str,
-    conf: Configuration,
+    conf: Union[Configuration, None] = None,
     *,
-    ignore_pkgs_as_normalize: list[str],
-    pkgs_as_normalize: list[str],
+    include_from_system: Union[bool, None] = None,
+    ignore_pkgs_as_normalize: Union[list[str], None] = None,
+    pkgs_as_normalize: Union[list[str], None] = None,
 ) -> bool:
     """Tell if the package is filtered out of the result.
 
@@ -1736,22 +1737,40 @@ def _should_skip_package(
     one of the selected ones (`--packages`), or if it is a system package
     and `--include-system` was not given.
 
+    Every filter value can be given directly, or taken from `conf`. Without
+    either, nothing is ignored, nothing is selected and system packages are
+    excluded (the same defaults as a bare `Configuration()`).
+
     Args:
         pkg_name: The normalized package name.
         pkg_name_and_version: The normalized `name:version` of the package.
-        conf: The configuration (`include_from_system` is read from it).
+        conf: The configuration to read the filters from (optional).
+        include_from_system: Direct override of `conf.include_from_system`
+            (optional, keyword only). Without it and without `conf`, it is
+            False.
         ignore_pkgs_as_normalize: The normalized `--ignore-packages` values,
-            as returned by `_extract_ignored_set`.
+            as returned by `_extract_ignored_set` (optional, keyword only).
+            Without it, they are extracted from `conf`.
         pkgs_as_normalize: The normalized `--packages` values, as returned
-            by `_extract_selected_set`.
+            by `_extract_selected_set` (optional, keyword only). Without it,
+            they are extracted from `conf`.
 
     Returns:
         True if the package should be skipped. False if it is kept.
-
-    Raises:
-        ValueError: if `conf` is falsey.
     """
-    _raise_on_cwe_1287(value=conf, name="conf")
+    # Not decorated with `validate_cwe_1287_args`: `get_packages` passes
+    # the normalized lists explicitly, and they are empty by default, which
+    # the decorator would reject as falsey.
+    if include_from_system is None:
+        include_from_system = (
+            conf.include_from_system
+            if conf is not None
+            else False  # same default as `Configuration()`
+        )
+    if ignore_pkgs_as_normalize is None:
+        ignore_pkgs_as_normalize = _extract_ignored_set(conf=conf)
+    if pkgs_as_normalize is None:
+        pkgs_as_normalize = _extract_selected_set(conf=conf)
     return (
         _is_ignored_package(
             pkg_name,
@@ -1759,9 +1778,7 @@ def _should_skip_package(
             ignore_pkgs_as_normalize=ignore_pkgs_as_normalize,
         )
         or _can_skip_unselected_package(pkg_name, pkgs_as_normalize)
-        or _can_skip_excluded_system_package(
-            pkg_name, conf.include_from_system
-        )
+        or _can_skip_excluded_system_package(pkg_name, include_from_system)
     )
 
 
@@ -1851,6 +1868,7 @@ def _should_warn_on(
     return warned_licenses
 
 
+@validate_cwe_1287_args
 def _trigger_warn_on(
     warned_licenses: set[str],
     pkg_info: _PackageInfo,
@@ -1891,11 +1909,7 @@ def _check_warn_on(
         warn_on_licenses: The `--warn-on` licenses.
         partial_match: True to use partial matching (`--partial-match`).
         pkg_info: The information of the package.
-
-    Raises:
-        ValueError: if `pkg_info` is falsey.
     """
-    _raise_on_cwe_1287(value=pkg_info, name="pkg_info")
     warned_licenses = _should_warn_on(
         license_names, warn_on_licenses, partial_match
     )
@@ -1924,9 +1938,7 @@ def _check_fail_on(
 
     Raises:
         SystemExit: with exit code 1, when a `--fail-on` license is found.
-        ValueError: if `pkg_info` is falsey.
     """
-    _raise_on_cwe_1287(value=pkg_info, name="pkg_info")
     if fail_on_licenses:
         failed_licenses: set[str]
         if not partial_match:
@@ -1974,9 +1986,7 @@ def _check_allow_only(
     Raises:
         SystemExit: with exit code 1, when no license of the package is
             allowed.
-        ValueError: if `pkg_info` is falsey.
     """
-    _raise_on_cwe_1287(value=pkg_info, name="pkg_info")
     if allow_only_licenses:
         uncommon_licenses: set[str]
         if not partial_match:
@@ -2034,7 +2044,6 @@ def _apply_license_policies(
 
     Raises:
         SystemExit: with exit code 1, from the fail-on and allow-only checks.
-        ValueError: if `pkg_info` is falsey.
     """
     _check_warn_on(license_names, warn_on_licenses, partial_match, pkg_info)
     _check_fail_on(license_names, fail_on_licenses, partial_match, pkg_info)
