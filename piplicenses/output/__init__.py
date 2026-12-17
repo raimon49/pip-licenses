@@ -43,6 +43,7 @@ from .. import (
     DEFAULT_OUTPUT_FIELDS,
     DYNAMIC_FIELD_NAMES,  # noqa: F401 -- (used by piplicenses.output.tables)
     FIELDS_TO_METADATA_KEYS,  # noqa: F401 -- (used by piplicenses.output.tables)
+    LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.output.tables)
     LICENSE_UNKNOWN,  # noqa: F401 -- (used by piplicenses.output.tables)
     SUMMARY_FIELD_NAMES,  # noqa: F401 -- (used by piplicenses.output.tables)
     SUMMARY_OUTPUT_FIELDS,

@@ -1,6 +1,6 @@
 # pip-licenses
 
-[![Build Status](https://github.com/raimon49/pip-licenses/workflows/Python%20package/badge.svg)](https://github.com/raimon49/pip-licenses/actions?query=workflow%3A%22Python+package%22) [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/pip-licenses.svg)](https://pypi.org/project/pip-licenses/) [![PyPI version](https://badge.fury.io/py/pip-licenses.svg)](https://badge.fury.io/py/pip-licenses) [![GitHub Release](https://img.shields.io/github/release/raimon49/pip-licenses.svg)](https://github.com/raimon49/pip-licenses/releases) [![Codecov](https://codecov.io/gh/raimon49/pip-licenses/branch/master/graph/badge.svg)](https://codecov.io/gh/raimon49/pip-licenses) [![Bandit](https://github.com/raimon49/pip-licenses/actions/workflows/bandit.yml/badge.svg)](https://github.com/raimon49/pip-licenses/actions/workflows/bandit.yml) [![CodeQL](https://github.com/raimon49/pip-licenses/actions/workflows/codeql.yml/badge.svg)](https://github.com/raimon49/pip-licenses/actions/workflows/codeql.yml) [![OSSF-Scorecard Score](https://img.shields.io/ossf-scorecard/github.com/raimon49/pip-licenses)](https://scorecard.dev/viewer/?uri=github.com/raimon49/pip-licenses) [![Docker Image](https://github.com/raimon49/pip-licenses/actions/workflows/CI-docker-image.yml/badge.svg?event=release)](https://github.com/raimon49/pip-licenses/actions/workflows/CI-docker-image.yml) [![GitHub contributors](https://img.shields.io/github/contributors/raimon49/pip-licenses)](https://github.com/raimon49/pip-licenses/graphs/contributors) [![MIT License](http://img.shields.io/badge/license-MIT-green.svg)](https://github.com/raimon49/pip-licenses/blob/master/LICENSE) [![PyPI - Downloads](https://img.shields.io/pypi/dm/pip-licenses)](https://pypistats.org/packages/pip-licenses)
+[![Build Status](https://github.com/poetry-in-the-code/pip-licenses/workflows/Python%20package/badge.svg)](https://github.com/poetry-in-the-code/pip-licenses/actions?query=workflow%3A%22Python+package%22) [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/pip-licenses.svg)](https://pypi.org/project/pip-licenses/) [![PyPI version](https://badge.fury.io/py/pip-licenses.svg)](https://badge.fury.io/py/pip-licenses) [![GitHub Release](https://img.shields.io/github/release/poetry-in-the-code/pip-licenses.svg)](https://github.com/poetry-in-the-code/pip-licenses/releases) [![Codecov](https://codecov.io/gh/poetry-in-the-code/pip-licenses/branch/master/graph/badge.svg)](https://codecov.io/gh/poetry-in-the-code/pip-licenses) [![Bandit](https://github.com/poetry-in-the-code/pip-licenses/actions/workflows/bandit.yml/badge.svg)](https://github.com/poetry-in-the-code/pip-licenses/actions/workflows/bandit.yml) [![CodeQL](https://github.com/poetry-in-the-code/pip-licenses/actions/workflows/codeql.yml/badge.svg)](https://github.com/poetry-in-the-code/pip-licenses/actions/workflows/codeql.yml) [![OSSF-Scorecard Score](https://img.shields.io/ossf-scorecard/github.com/poetry-in-the-code/pip-licenses)](https://scorecard.dev/viewer/?uri=github.com/poetry-in-the-code/pip-licenses) [![Docker Image](https://github.com/poetry-in-the-code/pip-licenses/actions/workflows/CI-docker-image.yml/badge.svg?event=release)](https://github.com/poetry-in-the-code/pip-licenses/actions/workflows/CI-docker-image.yml) [![GitHub contributors](https://img.shields.io/github/contributors/poetry-in-the-code/pip-licenses)](https://github.com/poetry-in-the-code/pip-licenses/graphs/contributors) [![MIT License](http://img.shields.io/badge/license-MIT-green.svg)](https://github.com/poetry-in-the-code/pip-licenses/blob/master/LICENSE) [![PyPI - Downloads](https://img.shields.io/pypi/dm/pip-licenses)](https://pypistats.org/packages/pip-licenses)
 
 Dump the software license list of Python packages installed with pip.
 
@@ -10,7 +10,7 @@ Dump the software license list of Python packages installed with pip.
 > The version `v6.0.0` release brings breaking changes!
 > A living document to assist with migrating to the v`6`-series is now available.
 >
-> [v6 Migration Document](https://github.com/raimon49/pip-licenses/wiki/Migration-Guide-(v5.4–v5.5-→-v6.x)-(DRAFT)#support-and-release-notes)
+> [v6 Migration Document](https://github.com/poetry-in-the-code/pip-licenses/wiki/Migration-Guide-(v5.4–v5.5-→-v6.x)-(DRAFT)#support-and-release-notes)
 
 <img width="785" height="265" alt="demo_preview" src="https://github.com/user-attachments/assets/910cae21-dd6e-4ee3-9861-171b7c454dc6" />
 
@@ -667,7 +667,7 @@ demo$ pip-licenses --with-authors
 
 When executed with the `--with-maintainers` option, output with maintainer of the package.
 
-**Note:** This option is available for users who want information about the maintainer as well as the author. See [#144](https://github.com/raimon49/pip-licenses/issues/144)
+**Note:** This option is available for users who want information about the maintainer as well as the author. See [#144](https://github.com/poetry-in-the-code/pip-licenses/issues/144)
 
 #### Option: with-urls
 
@@ -920,7 +920,7 @@ You can check the package license used by your app in the isolated Docker enviro
 
 ```bash
 # Clone this repository to local
-$ git clone https://github.com/raimon49/pip-licenses.git
+$ git clone https://github.com/poetry-in-the-code/pip-licenses.git
 $ cd pip-licenses
 
 # Create your app's requirements.txt file
@@ -972,12 +972,12 @@ Often occurs in isolated environments such as Docker and tox.
 
 See useful reports:
 
-* [#35](https://github.com/raimon49/pip-licenses/issues/35)
-* [#45](https://github.com/raimon49/pip-licenses/issues/45)
+* [#35](https://github.com/poetry-in-the-code/pip-licenses/issues/35)
+* [#45](https://github.com/poetry-in-the-code/pip-licenses/issues/45)
 
 ## License
 
-[MIT License](https://github.com/raimon49/pip-licenses/blob/master/LICENSE)
+[MIT License](https://github.com/poetry-in-the-code/pip-licenses/blob/master/LICENSE)
 
 ### Dependencies
 
@@ -998,4 +998,4 @@ $ pip uninstall pip-licenses prettytable wcwidth
 
 ## Contributing
 
-See [contribution guidelines](https://github.com/raimon49/pip-licenses/blob/master/CONTRIBUTING.md).
+See [contribution guidelines](https://github.com/poetry-in-the-code/pip-licenses/blob/master/CONTRIBUTING.md).

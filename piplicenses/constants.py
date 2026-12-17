@@ -34,7 +34,7 @@ from re import (
 from . import (
     Sequence,
     __pkgname__,  # noqa: F401 -- Re-export as part of data API
-    __version__,  # noqa: F401 -- Re-export as part of data API
+    __version__,  # Re-export as part of data API
 )
 
 __summary__ = (
@@ -65,9 +65,13 @@ FIELDS_TO_METADATA_KEYS: dict[str, str] = {
     "License-Classifier": "license_classifier",
     "License-Expression": "license_expression",
     # work-around
-    "LicenseFile": "license_files",
+    "LicenseFile": "license_files"
+    if "6.0." not in __version__
+    else "license_file",
     "LicenseFiles": "license_files",
-    "LicenseText": "license_texts",
+    "LicenseText": "license_texts"
+    if "6.0." not in __version__
+    else "license_text",
     "LicenseTexts": "license_texts",
     "NoticeFile": "notice_files",
     "NoticeFiles": "notice_files",
@@ -196,7 +200,7 @@ LEGACY_NOTICE_BY_FILE_PATTERN = r"""NOTICE.*"""
 LEGACY_AUTHORS_BY_FILE_PATTERN = r"""[Aa][Uu][Tt][Hh][Oo][Rr][Ss].*"""
 
 
-# TODO: [GHI-394](https://github.com/raimon49/pip-licenses/issues/349)
+# TODO: [GHI-394](https://github.com/poetry-in-the-code/pip-licenses/issues/349)
 LICENSE_BY_OTHER_FILE_PATTERN = r"[Aa][Uu][Tt][Hh][Oo][Rr][Ss].*|[Cc][Oo][Pp][Yy][Ii][Nn][Gg].*|[Ll][Ee][Gg][Aa][Ll].*"
 
 # placeholder for classifier keys
