@@ -186,6 +186,25 @@ class SerializationHelpersTests(unittest.TestCase):
             "Apache-2.0;MIT",
         )
 
+    def test_serialize_to_semi_str_boundary_cases(self) -> None:
+        cases = (
+            ("trailing delimiter and newline", {"MIT;\n"}, "MIT", {"MIT"}),
+            ("mixed empty members", ["", "\t;\n", "MIT"], ";MIT", {"MIT"}),
+            (
+                "nonbreaking spaces",
+                "\u00a0MIT\u00a0",
+                "\u00a0MIT\u00a0",
+                {"MIT"},
+            ),
+        )
+        for case, value, expected, normalized in cases:
+            with self.subTest(case=case):
+                serialized = config._serialize_to_semi_str(value)
+                self.assertEqual(serialized, expected)
+                self.assertEqual(
+                    config._normalize_as_set(serialized), normalized
+                )
+
     def test_serialize_to_semi_str_round_trips_literal_backslashes(
         self,
     ) -> None:
