@@ -101,7 +101,8 @@ from .tables import (
 
 def get_output_fields(args: Configuration) -> list[str]:
     if args.summary:
-        return list(SUMMARY_OUTPUT_FIELDS)
+        # unordered set: the column order is chosen here, at output
+        return sorted(SUMMARY_OUTPUT_FIELDS)
 
     output_fields = list(DEFAULT_OUTPUT_FIELDS)
 

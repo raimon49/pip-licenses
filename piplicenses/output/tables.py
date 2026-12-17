@@ -372,9 +372,19 @@ def create_summary_table(args: Configuration) -> PrettyTable:
         for pkg in get_packages(args)
     )
 
-    table = factory_styled_table_with_args(args, SUMMARY_FIELD_NAMES)
+    # SUMMARY_FIELD_NAMES is an unordered set, so the column order is chosen
+    # here and each row is built by field name: the header and the values
+    # then agree whatever order the set iterates in.
+    fields = sorted(SUMMARY_FIELD_NAMES)
+    table = factory_styled_table_with_args(args, fields)
     for license, count in counts.items():
-        table.add_row([count, license])
+        if not license or not isinstance(count, int):  # pragma: no cover
+            continue  # don't report falsey stuff (e.g., None, "", '', etc.) in summary
+        values: dict[str, Union[int, str]] = {
+            "Count": count,
+            "License": license,
+        }
+        table.add_row([values[field] for field in fields])
     return table
 
 
