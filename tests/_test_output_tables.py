@@ -369,10 +369,29 @@ class CreateSummaryTableTests(unittest.TestCase):
         `Configuration` is built directly, rather than parsed from command
         line arguments, so these tests do not depend on argument parsing.
         """
+        # Note: mypy (v1.19.1 for Python v3.9) only sees the declared return
+        # type of get_value_from_enum, which is the NoValueEnum base class:
+        #
+        # >>> from piplicenses.cli.pseudo_choices import (
+        # ...     FormatArg, get_value_from_enum,
+        # ... )
+        # >>> get_value_from_enum(FormatArg, "json")
+        # <FormatArg.JSON>
+        #
+        # The value is always a member of the subclass that is passed in
+        # (FromArg, FormatArg, OrderArg here), but mypy does not follow that
+        # from the enum_cls argument, and Configuration expects the subclass.
+        # So we cast each value to the subclass that is passed in:
         args: Configuration = Configuration(
-            from_=get_value_from_enum(FromArg, "meta"),
-            format_=get_value_from_enum(FormatArg, value_to_enum_key(format_)),
-            order=get_value_from_enum(OrderArg, value_to_enum_key(order)),
+            from_=cast(FromArg, get_value_from_enum(FromArg, "meta")),
+            format_=cast(
+                FormatArg,
+                get_value_from_enum(FormatArg, value_to_enum_key(format_)),
+            ),
+            order=cast(
+                OrderArg,
+                get_value_from_enum(OrderArg, value_to_enum_key(order)),
+            ),
             summary=True,
         )
         with (
