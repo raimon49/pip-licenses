@@ -38,6 +38,7 @@ import tempfile
 import unittest
 import warnings
 from pathlib import Path
+from unittest.mock import patch
 
 try:
     # CLI / config / output APIs under test
@@ -295,6 +296,35 @@ class TestDeprecationWarnings(unittest.TestCase):
     CLASS_IMPORT_ERROR is not None, "Required piplicenses APIs not importable"
 )
 class TestEndToEndSmoke(unittest.TestCase):
+    def test_focused_json_includes_every_license_text(self) -> None:
+        conf = _parse_to_conf(
+            [
+                "--format=json",
+                "--with-license-files",
+                "--without-license-paths",
+                "--packages",
+                "example",
+            ]
+        )
+        for texts in (["MIT text"], ["MIT text", "BSD text"]):
+            with self.subTest(texts=texts):
+                package = {
+                    "name": "example",
+                    "version": "1.0",
+                    "license_classifier": [],
+                    "license_metadata": "MIT",
+                    "license_expression": "MIT",
+                    "license_texts": texts.copy(),
+                }
+                with patch(
+                    "piplicenses.output.tables.get_packages",
+                    return_value=[package],
+                ):
+                    (row,) = json.loads(create_output_string(conf))
+                self.assertIsInstance(row["LicenseTexts"], list)
+                self.assertCountEqual(row["LicenseTexts"], texts)
+                self.assertNotIn("LicenseFiles", row)
+
     def test_create_output_string_json_and_plain_does_not_crash(self) -> None:
         # Basic smoke test invoking output generation for a simple combination
         conf = _parse_to_conf(
