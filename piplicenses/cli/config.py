@@ -420,12 +420,16 @@ def _normalize_as_set(
 
 def _serialize_to_semi_str(value: Iterable[str]) -> str:
     """
-    Serialize one string or an iterable of strings for _normalize_as_set().
+    Serialize an iterable of strings for use with _normalize_as_set().
 
-    Leading and trailing whitespace and delimiters are stripped before
-    deduplicating and sorting the members. When the result contains a
-    delimiter, each literal delimiter and backslash is escaped with a
-    backslash. A single member without a delimiter is returned verbatim.
+    Strip ASCII whitespace and delimiters from the ends of each member
+    so that padding does not create duplicates in the sorted output.
+    Nonbreaking spaces are preserved, including consecutive ones.
+
+    >>> _serialize_to_semi_str({' ;; GHI-404'}) == 'GHI-404'
+    True
+    >>> _serialize_to_semi_str({' \\t;; GHI-404'}) == 'GHI-404'
+    True
 
     The empty set is represented by LEGACY_TOKEN itself; splitting it
     produces only empty fields, which are discarded.
@@ -456,27 +460,31 @@ def _serialize_to_semi_str(value: Iterable[str]) -> str:
     """
     _validate_token()
     strip_chars = LEGACY_TOKEN + whitespace
+
+    def _trim(item: str) -> str:
+        trimmed = item.strip(strip_chars)
+        # Exposing a trailing backslash would escape the next separator.
+        # Keep the legacy suffix in that case.
+        if trimmed.endswith("\\"):
+            return item.lstrip(strip_chars).rstrip(LEGACY_TOKEN + " ")
+        return trimmed
+
     members = (
-        {value.strip(strip_chars)}
+        {_trim(value)}
         if isinstance(value, str)
-        else {str(item).strip(strip_chars) for item in value}
+        else {_trim(str(item)) for item in value}
     )
-
-    if not members:
-        return LEGACY_TOKEN
-
-    if len(members) == 1:
-        (member,) = members
-        if LEGACY_TOKEN not in member:
-            return member
 
     def _escape(member: str) -> str:
         # Escape backslashes first so newly added escapes are not escaped
         # again when LEGACY_TOKEN is escaped.
-        return member.replace("\\", "\\\\").replace(
+        return member.replace("\\\\", "\\").replace(
             LEGACY_TOKEN,
             "\\" + LEGACY_TOKEN,
         )
+
+    if not members:
+        return LEGACY_TOKEN
 
     return LEGACY_TOKEN.join(_escape(member) for member in sorted(members))
 

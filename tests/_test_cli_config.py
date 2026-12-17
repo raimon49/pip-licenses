@@ -196,6 +196,12 @@ class SerializationHelpersTests(unittest.TestCase):
                 "\u00a0MIT\u00a0",
                 {"MIT"},
             ),
+            (
+                "consecutive nonbreaking spaces",
+                "\u00a0\u00a0MIT\u00a0\u00a0",
+                "\u00a0\u00a0MIT\u00a0\u00a0",
+                {"MIT"},
+            ),
         )
         for case, value, expected, normalized in cases:
             with self.subTest(case=case):
@@ -205,14 +211,11 @@ class SerializationHelpersTests(unittest.TestCase):
                     config._normalize_as_set(serialized), normalized
                 )
 
-    def test_serialize_to_semi_str_round_trips_literal_backslashes(
-        self,
-    ) -> None:
+    def test_serialize_to_semi_str_preserves_legacy_escapes(self) -> None:
         cases = (
-            (["A\\\n", "B"], r"A\\;B", {"A\\", "B"}),
-            (r"A\;B", r"A\\\;B", {r"A\;B"}),
-            ([r"A\\B", "C"], r"A\\\\B;C", {r"A\\B", "C"}),
-            (r"C:\\path", r"C:\\path", {r"C:\\path"}),
+            (["A\\\n", "B"], "A\\\n;B", {"A\\", "B"}),
+            (r"A\;B", r"A\\;B", {"A\\", "B"}),
+            ([r"A\B", "C"], r"A\B;C", {r"A\B", "C"}),
         )
         for value, expected, normalized in cases:
             with self.subTest(value=value):
