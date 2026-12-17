@@ -36,8 +36,8 @@ from typing import Any, Union, cast
 from unittest.mock import patch
 
 # now import test fixtures
+from piplicenses import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
 from piplicenses.cli import Configuration, create_parser
-from piplicenses.constants import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
 from piplicenses.output._html_helpers import wrap_ul
 from piplicenses.output.tables import (
     _LICENSE_SOURCE_FIELD_FORMATTERS,
