@@ -38,13 +38,15 @@ from ._examples import (
     ExampleScript,
 )
 
+REPO_ROOT = Path(__file__).parents[1]
+README_PATH = REPO_ROOT / "README.md"
+
 # MARK: Discovery Functions
 
 
 def default_examples_dir() -> Path:
     """Convenience function to simplify finding the dir ../../docs/examples/"""
-    _repo_root = Path(__file__).parent.parent
-    _examples_dir = _repo_root / "docs" / "examples"
+    _examples_dir = REPO_ROOT / "docs" / "examples"
 
     if not _examples_dir.exists():
         msg = f"Examples directory not found: {_examples_dir}"
@@ -122,8 +124,7 @@ def load_readme(readme_path: Optional[Path] = None) -> str:
         FileNotFoundError: If README doesn't exist
     """
     if readme_path is None:
-        repo_root = Path(__file__).parent.parent
-        readme_path = repo_root / "README.md"
+        readme_path = README_PATH
 
     if not readme_path.exists():
         msg = f"README not found: {readme_path}"
