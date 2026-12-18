@@ -2,13 +2,9 @@ name: Python package
 
 on:
   push:
-    branches: [master, next]
+    branches: [ "main", "master", "next" ]
   pull_request:
-    branches:
-      - master
-      - next
-      - "dev*"
-      - "release*"
+    branches: [ "main", "master", "next", "feature-*", "patch-*", "HOTFIX-*", "dev-*" ]
 
 permissions: {}
 

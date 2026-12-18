@@ -43,6 +43,7 @@ from .. import (
     DEFAULT_OUTPUT_FIELDS,
     DYNAMIC_FIELD_NAMES,  # noqa: F401 -- (used by piplicenses.output.tables)
     FIELDS_TO_METADATA_KEYS,  # noqa: F401 -- (used by piplicenses.output.tables)
+    LEGACY_TOKEN,  # noqa: F401 -- (used by piplicenses.output.tables)
     LICENSE_UNKNOWN,  # noqa: F401 -- (used by piplicenses.output.tables)
     SUMMARY_FIELD_NAMES,  # noqa: F401 -- (used by piplicenses.output.tables)
     SUMMARY_OUTPUT_FIELDS,
@@ -100,7 +101,8 @@ from .tables import (
 
 def get_output_fields(args: Configuration) -> list[str]:
     if args.summary:
-        return list(SUMMARY_OUTPUT_FIELDS)
+        # unordered set: the column order is chosen here, at output
+        return sorted(SUMMARY_OUTPUT_FIELDS)
 
     output_fields = list(DEFAULT_OUTPUT_FIELDS)
 

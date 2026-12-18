@@ -3,7 +3,7 @@ name: "Pull Request Labeler"
 on:  # yamllint disable-line rule:truthy
   pull_request:
     types: [opened, reopened]
-    branches: ["master", "next", "dev-*"]
+    branches: ["main", "master", "next", "feature-*", "patch-*", "HOTFIX-*", "dev-*"]
 
 # Declare default permissions as none.
 permissions: {}

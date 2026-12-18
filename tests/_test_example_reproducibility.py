@@ -33,7 +33,7 @@ To be documented?
 import re
 from pathlib import Path
 from typing import (
-    # See https://github.com/raimon49/pip-licenses/issues/360
+    # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     ClassVar,  # extra -- only used for guiding mypy
 )
 
