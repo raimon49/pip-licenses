@@ -28,16 +28,18 @@
 
 """Utilities for CWE-1287 guard decorators.
 
-Not part of any public API.
+Not part of any public API. Most of these helpers are not part of any API.
+The only internal API from this is `validate_cwe_1287_args`.
+See [CWE-1287](https://cwe.mitre.org/data/definitions/1287.html).
+See [GHI-492](https://github.com/poetry-in-the-code/pip-licenses/issues/492).
 
-See [GHI-492](https://github.com/raimon49/pip-licenses/issues/492).
 """
 
 from functools import wraps
 from inspect import Parameter, signature
 from typing import Any, Callable, TypeVar, cast
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 F = TypeVar("F", bound=Callable[..., Any])
 
 
@@ -46,6 +48,8 @@ def _raise_cwe_1287_argument(name: str) -> None:
 
     This helper does not test a value itself. Callers should invoke it only
     after testing the value, so an object's truthiness is evaluated once.
+
+    Not part of any public API.
 
     Args:
         name: A diagnostic label used in the error message.
@@ -66,6 +70,8 @@ def _raise_cwe_1287_argument(name: str) -> None:
 
 def _raise_on_cwe_1287(value: Any, name: str = "value") -> None:
     """Raise `ValueError` if `value` is falsey.
+
+    Not part of any public API.
 
     Args:
         value: The value to test. Its truthiness is evaluated once.

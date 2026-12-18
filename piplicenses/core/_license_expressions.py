@@ -1,6 +1,6 @@
 # vim:fenc=utf-8 ff=unix ft=python ts=4 sw=4 sts=4 si et
 #
-# pip-licenses._license_expressions
+# pip-licenses.core._license_expressions
 #
 # MIT License
 #
@@ -40,7 +40,7 @@ from typing import (
     Union,
 )
 
-from . import (
+from .. import (
     DOCUMENT_LICENSE_EXPRESSION_REF_PATTERN,
     INDIRECT_LICENSE_EXPRESSION_REF_PATTERN,
     LICENSE_EXPRESSION_IDENTIFIER_PATTERN,

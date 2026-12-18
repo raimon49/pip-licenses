@@ -26,8 +26,8 @@
 
 """Test harness for v6 spdx matching edge-cases."""
 
-from piplicenses._license_expressions import parse_spdx_expression
 from piplicenses.core import case_and_type_insensitive_set_diff_helper
+from piplicenses.core._license_expressions import parse_spdx_expression
 
 from . import unittest
 

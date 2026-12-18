@@ -32,7 +32,7 @@ block-beta
 
 * Key Components by focus:
   * `piplicense.cli.*` -- Focus on the command-line input/parsing interface
-  * `piplicenses.core` -- Focus only on gathering/auditing license information from Python packages installed in user's environment.
+  * `piplicenses.core.*` -- Focus only on gathering/auditing license information from Python packages installed in user's environment.
   * `piplicenses.output.*` -- Focus only on outputting license information of Python packages installed in user's environment.
   * `piplicenses.__init__.py` -- Focus only on imports and publishing an A.P.I.
 

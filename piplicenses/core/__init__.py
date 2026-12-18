@@ -57,7 +57,7 @@ from typing import (
     cast,
 )
 
-from . import (
+from .. import (
     FALLBACK_URL_KEY,
     FILE_MISSING,
     KNOWN_URL_SUB_KEYS,
@@ -78,20 +78,20 @@ from . import (
     normalize_version,
     re,  # import re
 )
-from ._cwe_1287_guard import validate_cwe_1287_args
-from ._license_expressions import parse_spdx_expression
-from .cli import (
+from ..cli import (
     Configuration,
     FromArg,
-    # TODO: should import getRegexForExtraFiles (from .cli._search_config)
+    # TODO: should import getRegexForExtraFiles (from ..cli._search_config)
 )
-from .sorting import (
+from ..sorting import (
     SetLike,
     case_insensitive_partial_match_set_diff,
     case_insensitive_partial_match_set_intersect,
     case_insensitive_set_diff,
     case_insensitive_set_intersect,
 )
+from ._cwe_1287_guard import validate_cwe_1287_args
+from ._license_expressions import parse_spdx_expression
 
 # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 NullableStrList = Union[list[Union[str, None]], None]
@@ -1558,13 +1558,13 @@ def _filter_license_input(input_set: Union[set, None]) -> set[str]:
     return output_set
 
 
-# See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+# See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
 _PackageInfo = dict[
     str, Union[str, list[str], dict[str, Union[str, list[str], None]]]
 ]
 """The package information mapping yielded by `get_packages`.
 
-This is experimental in 6.0.x. Subject to change between versions. see also [GHI-81](https://github.com/raimon49/pip-licenses/issues/81) for status of public API.
+This is experimental in 6.0.x. Subject to change between versions. see also [GHI-81](https://github.com/poetry-in-the-code/pip-licenses/issues/81) for status of public API.
 """
 
 
@@ -1640,7 +1640,7 @@ def _extract_selected_set(
 def _is_ignored_package(
     pkg_name: str,
     pkg_name_and_version: str,
-    # See [GHI-493](https://github.com/raimon49/pip-licenses/issues/493)
+    # See [GHI-493](https://github.com/poetry-in-the-code/pip-licenses/issues/493)
     # TODO: GHI-493 -- add: pkg_name_alias: Union[str, None] = None,  # e.g., optional positional for another form
     *,
     conf: Union[
@@ -1928,7 +1928,7 @@ def _check_fail_on(
     Does nothing if `fail_on_licenses` is empty. Otherwise, if a license of
     the package is a `--fail-on` license, the message is written to stderr
     and the program exits with exit code 1.
-    See [GHI-397](https://github.com/raimon49/pip-licenses/issues/397)
+    See [GHI-397](https://github.com/poetry-in-the-code/pip-licenses/issues/397)
 
     Args:
         license_names: The licenses of the package.
@@ -1975,7 +1975,7 @@ def _check_allow_only(
     Does nothing if `allow_only_licenses` is empty. Otherwise, if none of
     the licenses of the package is an `--allow-only` license, the message
     is written to stderr and the program exits with exit code 1.
-    See [GHI-397](https://github.com/raimon49/pip-licenses/issues/397)
+    See [GHI-397](https://github.com/poetry-in-the-code/pip-licenses/issues/397)
 
     Args:
         license_names: The licenses of the package.
@@ -2055,7 +2055,7 @@ def _apply_license_policies(
 # --- 4. Deliver the result ---
 # NOTE: the parameter is still named `args` (not `conf`) because this is
 # public API and its name is not stable yet, see
-# [GHI-81](https://github.com/raimon49/pip-licenses/issues/81)
+# [GHI-81](https://github.com/poetry-in-the-code/pip-licenses/issues/81)
 def get_packages(
     args: Configuration,
 ) -> Iterator[

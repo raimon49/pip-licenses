@@ -1,5 +1,6 @@
 prune .github
 prune docker
+exclude .coderabbit.yaml
 exclude .gitignore
 exclude CONTRIBUTING.md
 exclude dev-requirements.txt
