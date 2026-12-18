@@ -1,5 +1,9 @@
 ## CHANGELOG
 
+### 6.0.3
+
+* Improved `--summary` output: keep the columns in `Count`, `License` order, so the header matches the rows in every output format, see PR #495 & PR #504
+
 ### 6.0.2
 
 * Discovered and fixed for CWE-22 when handling malicious RECORD metadata while searching for licenses, see PR #484

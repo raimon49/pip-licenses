@@ -28,11 +28,11 @@
 
 """File format configuration model for granular control of file content/path output.
 
-See [GHI-375](https://github.com/raimon49/pip-licenses/issues/375) for full design rationale.
+See [GHI-375](https://github.com/poetry-in-the-code/pip-licenses/issues/375) for full design rationale.
 
 PROTOTYPE; This component will move to a pip-licenses.config.??? in the future!
 Do not rely on this component prior to v6.2;
-see [GHI-375](https://github.com/raimon49/pip-licenses/issues/81) for integration details.
+see [GHI-375](https://github.com/poetry-in-the-code/pip-licenses/issues/81) for integration details.
 """
 
 from enum import (

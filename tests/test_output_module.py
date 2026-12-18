@@ -29,6 +29,7 @@
 This module tests the internal output components and their helpers.
 
 1. Test the field helpers of create_licenses_table (output.tables).
+2. Test the column order of create_summary_table (output.tables).
 
 """
 
@@ -37,6 +38,7 @@ from . import unittest
 # MARK: Test Classes
 from ._test_output_tables import (
     CreateLicensesTableHelperTests,  # noqa: F401 -- Import as part of test API
+    CreateSummaryTableTests,  # noqa: F401 -- Import as part of test API
 )
 
 if __name__ == "__main__":

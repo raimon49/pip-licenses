@@ -34,7 +34,7 @@ To be documented?
 # import subprocess
 # import sys
 from typing import (
-    # See https://github.com/raimon49/pip-licenses/issues/360
+    # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
     ClassVar,  # extra -- only used for guiding mypy
 )
 
