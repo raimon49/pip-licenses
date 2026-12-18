@@ -1,0 +1,212 @@
+version: 3
+inheritance: true
+reviews:
+  behavior:
+    profile: assertive
+    auto_approvals:
+      max_merge_risk: minimal
+      max_security_risk: minimal
+      enabled: true
+      min_blocking_severity: major
+      allow_author_approval: false
+    code_guidelines:
+      filePatterns:
+        - files: README.md
+          applyTo: >-
+            1. Consider the file 'README.md' the overview/introduction of the
+            project. Also consider the 'README.md' file the first place to look
+            for project documentation. 2. When reviewing the file 'README.md' it
+            should be linted with help from the tools `markdownlint` and
+            `languagetool`, pointing out any issues. 3. You may assume the file
+            'README.md' will contain GitHub flavor Markdown. 4. The file
+            `README.md` contains many links to additional valuable project
+            documentation. 5. Ensure the README is kept current.
+        - files: "**/*.py"
+          applyTo: |-
+            When reviewing **Python** code for this project:
+            1. Prioritize portability over clarity, especially when dealing with cross-Python compatibility. However, with the priority in mind, do still consider improvements to clarity when relevant.
+            2. As a general guideline, consider the code style advocated in the PEP 8 standard (excluding the use of spaces for indentation) and evaluate suggested changes for code style compliance.
+            3. As a general guideline, try to provide any relevant, official, and supporting documentation links to any tool's suggestions in review comments. This guideline is important for posterity. (hint: This includes when explaining a tool's rules by IDs).
+            4. As a general rule, undocumented function definitions and class definitions in the project's Python code are assumed incomplete. Please consider suggesting a short summary of the code for any of these incomplete definitions as docstrings when reviewing. All documentation including docstrings in the project are to align with the guidelines set by [CEP-7](https://gist.github.com/reactive-firewall/123b8a45f1bdeb064079e0524a29ec20).
+            5. Verify Flake8's configuration file is located at ".flake8.ini". Flake8 is run automatically by the `flake8-cq` GHA used by the `.github/workflows/flake8.yml` workflow. (this workflow may be missing, in which case you can skip flake8)
+            6. Verify alignment of any new changes, with the code style advocated in the configuration of `pyproject.toml`, pointing out any introduced deviations.
+            7. Verify `ruff`'s configuration is in `pyproject.toml`. ruff is run automatically by the `lint` job by the GH `.github/workflows/python-package.yml` workflow.
+            8. As a general guideline, consider the security of production-code, and evaluate proposed changes for compliance with security best practices, highlighting any violations or common weaknesses identified (per CWE).
+        - files: tests/*
+          applyTo: >-
+            When reviewing **test** code: 1. Prioritize portability over
+            clarity, especially when dealing with cross-Python compatibility.
+            However, with the priority in mind, do still consider improvements
+            to clarity when relevant. 2. As a general guideline, consider the
+            code style advocated in the PEP 8 standard (excluding the use of
+            spaces for indentation) and evaluate suggested changes for code
+            style compliance. 4. As a style convention, consider the code style
+            advocated in
+            [CEP-9](https://gist.github.com/reactive-firewall/d840ee9990e65f302ce2a8d78ebe73f6)
+            and evaluate suggested changes for nomenclature compliance, pointing
+            out any violations discovered, along with suggestions generated to
+            correct the nomenclature. 5. As a general guideline, try to provide
+            any relevant, official, and supporting documentation links to any
+            tool's suggestions in review comments. This guideline is important
+            for posterity. 6. As a project rule, Python source files with names
+            prefixed by the string "test_" and located in the project's "tests"
+            directory are the project's unit-testing code. It is safe, albeit a
+            heuristic, to assume these are considered part of the project's
+            minimal acceptance testing unless a justifying exception to this
+            assumption is documented. 7. As a project rule, any files without
+            extensions and with names prefixed by either the string "check_" or
+            the string "test_", and located in the project's "tests" directory,
+            are the project's non-unit test code. "Non-unit test" in this
+            context refers to any type of testing other than unit testing, such
+            as (but not limited to) functional testing, style linting,
+            regression testing, etc. It can also be assumed that non-unit
+            testing code is usually (but not always) written as Bash shell
+            scripts. 8. As a general guideline, consider the security of
+            test-code in the context of CI/CD and evaluate proposed changes for
+            compliance with security best practices, highlighting any violations
+            or common weaknesses identified (per CWE).
+        - files: .github/**
+          applyTo: >-
+            * When the project is hosted on GitHub: All GitHub-specific
+            configurations, should be found in the '.github' directory tree. *
+            'actionlint' erroneously generates false positives when dealing with
+            GitHub's `${{ ... }}` syntax in conditionals. * 'actionlint'
+            erroneously generates incorrect solutions when suggesting the
+            removal of valid `${{ ... }}` syntax. Be carefull.
+  auto_review:
+    labels: [ "!wontfix", "!resolved" ]
+    base_branches:
+      - master
+      - next
+      - dev-*
+    incremental_review: false
+  output:
+    agent_fixes: true
+    walkthrough:
+      related_issues: true
+    chat:
+      allow_non_org_members: false
+    summary:
+      instructions: |-
+        # Code Review Instructions
+
+        - Ensure the code follows best practices and coding standards.
+        - Check for security vulnerabilities and potential issues.
+        - Ensure the code follows the **DRY, Avoid-Hasty-Abstractions, and SOLID** design principles.
+        - Our "Code Review Checklist Guide" is documented in
+          [CEP-4](https://gist.github.com/reactive-firewall/cc041f10aad1d43a5ef15f50a6bbd5a5),
+          be sure to always consider
+          [CEP-4](https://gist.github.com/reactive-firewall/cc041f10aad1d43a5ef15f50a6bbd5a5) as
+          implied instructional guidance.
+        - For **Python** code, follow
+          [PEP 20](https://www.python.org/dev/peps/pep-0020/),
+          [PEP 483](https://peps.python.org/pep-0483/),
+          [PEP 729](https://peps.python.org/pep-0729/),
+          standards, unless explicitly directed otherwise.
+        - For **BASH** and **Shellscript** code, follow
+          [Pure BASH Bible](https://github.com/dylanaraps/pure-bash-bible) standards.
+        - Consider [CEP-5](https://gist.github.com/reactive-firewall/3d2bd3cf37f87974df6f7bee31a05a89)
+          custom locking conventions.
+        - Verify all **BASH** files (e.g., are of MIME-type 'text/x-shellscript') start with an
+          [extensive disclaimer](https://gist.github.com/reactive-firewall/866b42d175ae3ebefcb2a5878b30ea17).
+
+        # Documentation Review Instructions
+        - Contributing guidelines are documented in the `CONTRIBUTING.md`.
+        - Verify that documentation and comments are clear and comprehensive.
+        - Verify that documentation and comments are free of spelling mistakes.
+        - Verify that technical documentation includes a "References" section at
+          the end of documentation, using the same format as actual RFCs, with
+          both "Normative References" and "Informative References". Suggest improvements if unable to
+          verify.
+        - Ensure that the project documentation and source-code comments follow
+          [CEP-7](https://gist.github.com/reactive-firewall/123b8a45f1bdeb064079e0524a29ec20).
+
+        # Test Code Review Instructions
+        - Ensure that test code is automated, comprehensive, and follows testing best practices.
+        - Consider test-driven development and attempt to identify a driving test before considering
+          "bugs" and "regressions" to be resolved (caveat: obviously not all changes need to resolve
+          a "bug"). Gently push back on pre-mature claims to have resolved bugs without driving tests.
+        - Verify that all critical functionality is covered by tests.
+        - Verify that minimal acceptance tests (e.g., those run by the workflows "python-packaging")
+          are passing and error free, pointing out any failure as below minimal acceptance
+          (i.e. un-acceptable).
+        - Ensure that the test coverage meets or exceeds the project's required threshold
+          (e.g., aiming for 100% coverage).
+        - For **test** code, *also* follow
+          [CEP-9](https://gist.github.com/reactive-firewall/d840ee9990e65f302ce2a8d78ebe73f6)
+
+        # Misc.
+        - Verify that this file `.coderabbit.yaml` is present, validated, and current.
+        - Confirm that the code meets the project's requirements and objectives.
+        - Confirm that copyright years are up-to date whenever a file is changed.
+        - Project required dependencies are configured in the file `pyproject.toml` as "dependencies".
+        - Optional dependencies are configured as various [PEP-735](https://peps.python.org/pep-0735/)
+          dependency-groups, also in the file `pyproject.toml`.
+        - Verify that dependencies are licensed under either the PSF License, a MIT License,
+          a BSD License, the Unlicence, the Apache v2 License, or that the dependency is optional. Do
+          not assume a dependency is optional, confirm if it is or is not optional.
+        - For **Python** code, also consider [PEP 290](https://peps.python.org/pep-0290/) whenever a
+          python (e.g., has the extension '.py') file is changed.
+        - Our project's "AI Usage Policy" is to-be-documented and tracked in
+          [GHI-489](https://github.com/poetry-in-the-code/pip-licenses/issues/489) for now,
+          In the meantime consider the model policy over at
+          [.github/AI_USAGE_POLICY.md](https://github.com/reactive-firewall-org/multicast/tree/master/.github/AI_USAGE_POLICY.md).
+  tools:
+    languagetool:
+      level: picky
+      disabled_rules:
+        - EN_QUOTES
+        - CONSECUTIVE_SPACES
+      enabled_rules:
+        # Grammar rules
+        - BEEN_PART_AGREEMENT
+        - COMMA_COMPOUND_SENTENCE
+        # Compound word rules
+        - COMPOUNDING
+        - EN_COMPOUNDS
+        - EN_COMPOUND_ADJECTIVE_INTERNAL
+        # Word usage and consistency
+        - EN_CONTRACTION_SPELLING
+        - EN_WORD_COHERENCY
+        - ENGLISH_WORD_REPEAT_RULE
+        - EN_A_VS_AN
+        # Style and semantics
+        - IT_IS_OBVIOUS
+        - NONSTANDARD_PHRASES
+        - OXFORD_SPELLING
+        - PASSIVE_VOICE
+        - REDUNDANCY
+        - SEMANTICS
+        - STYLE
+        - TYPOGRAPHY
+        # Time and date conventions
+        - TWELFTH_OF_NEVER
+        - WIKIPEDIA_12_AM
+        - WIKIPEDIA_12_PM
+        - WIKIPEDIA_CONTRACTIONS
+    shellcheck:
+      enabled: true
+    ruff:
+      enabled: true
+    markdownlint:
+      enabled: true
+    yamllint:
+      enabled: true
+    psscriptanalyzer:
+      enabled: false
+    emberTemplateLint:
+      enabled: false
+    luacheck:
+      enabled: false
+    shopifyThemeCheck:
+      enabled: false
+    sqlfluff:
+      enabled: false
+    fbinfer:
+      enabled: false
+    eslint:
+      e18e:
+        enabled: false
+      enabled: false
+    phpstan:
+      enabled: false

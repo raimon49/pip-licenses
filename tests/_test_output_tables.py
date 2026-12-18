@@ -2,7 +2,8 @@
 #
 # MIT License
 #
-# Copyright (c) 2026 Mariano Rama
+# Copyright (c) 2026 Mariano Rama (tests._test_output_tables)
+# Copyright (c) 2026-2027 Mr. Walls (pip-licenses)
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -24,20 +25,37 @@
 #
 
 
-"""Unit tests for the field helpers of piplicenses.output.tables (GHI #474).
+"""Unit tests for piplicenses.output.tables.
 
-These helpers are internal (not part of `__all__`), and are imported here
-explicitly only for unit testing.
+Tests for `create_licenses_table` field helpers (GHI #474) and
+`create_summary_table` column order.
+
+The field helpers are internal (not part of `__all__`), so they are
+imported explicitly here for unit testing.
 """
 
+import json
+from itertools import permutations
 from typing import Any, Union, cast
 
 # now import patch from unittest
 from unittest.mock import patch
 
 # now import test fixtures
+from piplicenses import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
+
+# TODO: minor refactor -- should not need create_parser here
 from piplicenses.cli import Configuration, create_parser
-from piplicenses.constants import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
+
+# from PR 495 -- TODO: eventual apply single responsibility principle
+from piplicenses.cli.pseudo_choices import (
+    FormatArg,
+    FromArg,
+    OrderArg,
+    get_value_from_enum,
+    value_to_enum_key,
+)
+from piplicenses.output import create_output_string, get_output_fields
 from piplicenses.output._html_helpers import wrap_ul
 from piplicenses.output.tables import (
     _LICENSE_SOURCE_FIELD_FORMATTERS,
@@ -296,3 +314,142 @@ class CreateLicensesTableHelperTests(unittest.TestCase):
                     _format_field(args, field, pkg),
                     "from package attribute",
                 )
+
+
+class CreateSummaryTableTests(unittest.TestCase):
+    """Unit tests for the column order of the `--summary` output.
+
+    The summary field names are unordered sets, so their iteration order
+    depends on `PYTHONHASHSEED`. Each test replaces them with both possible
+    orders instead of relying on the seed of the test run.
+
+    The packages are chosen so that sorting by count and sorting by license
+    give different row orders, and two licenses share the same count.
+    """
+
+    _PACKAGES: tuple[dict[str, Any], ...] = tuple(
+        {
+            "license_classifier": [],
+            "license_metadata": license,
+            "license_expression": "",
+        }
+        for license in (
+            "MIT",
+            "ISC",
+            "BSD-3-Clause",
+            "MIT",
+            "Apache-2.0",
+            "BSD-3-Clause",
+            "MIT",
+        )
+    )
+
+    # rows as (Count, License), in the order each --order is expected to give
+    _BY_LICENSE: tuple[tuple[int, str], ...] = (
+        (1, "Apache-2.0"),
+        (2, "BSD-3-Clause"),
+        (1, "ISC"),
+        (3, "MIT"),
+    )
+    _BY_COUNT: tuple[tuple[int, str], ...] = (
+        (1, "Apache-2.0"),
+        (1, "ISC"),
+        (2, "BSD-3-Clause"),
+        (3, "MIT"),
+    )
+
+    def _summary(
+        self,
+        format_: str,
+        field_names: tuple[str, ...],
+        order: str = "license",
+    ) -> str:
+        """Return the `--summary` output with the field-name sets patched.
+
+        The summary field names are unordered sets, so the order they
+        iterate in is not something a test can choose. This helper patches
+        them with an explicit tuple (`field_names`), so that each test can
+        check every iteration order, independent of `PYTHONHASHSEED`.
+
+        `Configuration` is built directly, rather than parsed from command
+        line arguments, so these tests do not depend on argument parsing.
+        """
+        # Note: mypy (v1.19.1 for Python v3.9) only sees the declared return
+        # type of get_value_from_enum, which is the NoValueEnum base class:
+        #
+        # >>> from piplicenses.cli.pseudo_choices import (
+        # ...     FormatArg, get_value_from_enum,
+        # ... )
+        # >>> get_value_from_enum(FormatArg, "json")
+        # <FormatArg.JSON>
+        #
+        # The value is always a member of the subclass that is passed in
+        # (FromArg, FormatArg, OrderArg here), but mypy does not follow that
+        # from the enum_cls argument, and Configuration expects the subclass.
+        # So we cast each value to the subclass that is passed in:
+        args: Configuration = Configuration(
+            from_=cast(FromArg, get_value_from_enum(FromArg, "meta")),
+            format_=cast(
+                FormatArg,
+                get_value_from_enum(FormatArg, value_to_enum_key(format_)),
+            ),
+            order=cast(
+                OrderArg,
+                get_value_from_enum(OrderArg, value_to_enum_key(order)),
+            ),
+            summary=True,
+        )
+        with (
+            patch(
+                "piplicenses.output.tables.SUMMARY_FIELD_NAMES", field_names
+            ),
+            patch("piplicenses.output.SUMMARY_OUTPUT_FIELDS", field_names),
+            patch(
+                "piplicenses.output.tables.get_packages",
+                return_value=iter(self._PACKAGES),
+            ),
+        ):
+            self.assertEqual(get_output_fields(args), ["Count", "License"])
+            return create_output_string(args)
+
+    def test_summary_values_stay_under_their_field_name(self) -> None:
+        for field_names in permutations(("Count", "License")):
+            with self.subTest(field_names=field_names):
+                self.assertEqual(
+                    json.loads(self._summary("json", field_names)),
+                    [
+                        {"Count": count, "License": license}
+                        for count, license in self._BY_LICENSE
+                    ],
+                )
+
+    def test_summary_columns_are_in_a_stable_order(self) -> None:
+        for field_names in permutations(("Count", "License")):
+            with self.subTest(field_names=field_names):
+                self.assertEqual(
+                    self._summary("csv", field_names).splitlines(),
+                    ['"Count","License"']
+                    + [
+                        f'"{count}","{license}"'
+                        for count, license in self._BY_LICENSE
+                    ],
+                )
+
+    def test_summary_order(self) -> None:
+        for order, expected in (
+            ("count", self._BY_COUNT),
+            ("license", self._BY_LICENSE),
+            # --order=name has no Name column in the summary, so the rows
+            # are sorted by license
+            ("name", self._BY_LICENSE),
+        ):
+            for field_names in permutations(("Count", "License")):
+                with self.subTest(order=order, field_names=field_names):
+                    self.assertEqual(
+                        self._summary("csv", field_names, order).splitlines(),
+                        ['"Count","License"']
+                        + [
+                            f'"{count}","{license}"'
+                            for count, license in expected
+                        ],
+                    )

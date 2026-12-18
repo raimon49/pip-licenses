@@ -28,11 +28,11 @@
 
 """File search configuration model for granular control of file search heuristics.
 
-See [GHI-375](https://github.com/raimon49/pip-licenses/issues/375) for full design rationale.
+See [GHI-375](https://github.com/poetry-in-the-code/pip-licenses/issues/375) for full design rationale.
 
 PROTOTYPE; This component will move to a pip-licenses.config.??? in the future!
 Do not rely on this component prior to v6.2;
-see [GHI-375](https://github.com/raimon49/pip-licenses/issues/81) for integration details.
+see [GHI-375](https://github.com/poetry-in-the-code/pip-licenses/issues/81) for integration details.
 """
 
 import re
@@ -194,7 +194,7 @@ def getRegexForExtraFiles(args: Configuration) -> ExtraFilesRegex:
     categories from that catch-all or from the individually selected set.
 
     This reflects the v6 flag design discussed in
-    [GHI-375](https://github.com/raimon49/pip-licenses/issues/375):
+    [GHI-375](https://github.com/poetry-in-the-code/pip-licenses/issues/375):
     file contents and paths are independently configurable, and 'other files'
     refers to heuristic discovery beyond metadata-listed files.
 

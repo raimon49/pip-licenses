@@ -35,7 +35,7 @@ To be documented.
 import codecs
 import sys
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # should just bridge this import
 from collections.abc import Sequence
 from enum import Enum  # used by helper _expand_help
@@ -376,7 +376,7 @@ def _migrate_with_system_helper(config_from_file: dict) -> bool:
         warnings.warn(
             "DEPRECIATED in v6.0; use include-system instead. "
             "This will be an error in the future. See "
-            "[GHI-349](https://github.com/raimon49/pip-licenses/issues/349)",
+            "[GHI-349](https://github.com/poetry-in-the-code/pip-licenses/issues/349)",
             stacklevel=2,
         )
     return _conf_stub
@@ -397,7 +397,7 @@ def _migrate_no_version_helper(config_from_file: dict) -> bool:
         warnings.warn(
             "DEPRECIATED in v6.0; use without-version instead. "
             "This will be an error in the future. See "
-            "[GHI-349](https://github.com/raimon49/pip-licenses/issues/349)",
+            "[GHI-349](https://github.com/poetry-in-the-code/pip-licenses/issues/349)",
             stacklevel=2,
         )
     return _conf_stub
@@ -418,7 +418,7 @@ def _migrate_no_license_path_helper(config_from_file: dict) -> bool:
         warnings.warn(
             "DEPRECIATED in v6.0; use with-license-paths=false instead. "
             "This will be an error in the future. See "
-            "[GHI-349](https://github.com/raimon49/pip-licenses/issues/349)",
+            "[GHI-349](https://github.com/poetry-in-the-code/pip-licenses/issues/349)",
             stacklevel=2,
         )
     return _conf_stub
@@ -439,7 +439,7 @@ def _migrate_without_license_paths_helper(config_from_file: dict) -> bool:
         warnings.warn(
             "INVERTED in v6.0; use with-license-paths=false instead. "
             "This will be an error in the future. See "
-            "[GHI-349](https://github.com/raimon49/pip-licenses/issues/349)",
+            "[GHI-349](https://github.com/poetry-in-the-code/pip-licenses/issues/349)",
             stacklevel=2,
         )
     return _conf_stub is False

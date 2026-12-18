@@ -21,7 +21,7 @@ jobs:
   pypi-build:
     name: upload release to PyPI
     # tautologies are considered defense in depth
-    if: ${{ github.event_name == 'release' && (github.repository == 'raimon49/pip-licenses') && startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ github.event_name == 'release' && (github.repository == 'poetry-in-the-code/pip-licenses') && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     # Specifying a GitHub environment is optional, but strongly encouraged
     # environment: pypi
@@ -87,7 +87,7 @@ jobs:
       - name: check build files
         id: buildfiles
         # tautologies are considered defense in depth
-        if: ${{ !cancelled() && (github.repository == 'raimon49/pip-licenses') && startsWith(github.ref, 'refs/tags/') }}
+        if: ${{ !cancelled() && (github.repository == 'poetry-in-the-code/pip-licenses') && startsWith(github.ref, 'refs/tags/') }}
         shell: bash
         run: |
           FILES=$(git ls-files -o --exclude-standard -i -- $BUILD_MATCH_PATTERN )
@@ -106,7 +106,7 @@ jobs:
       - name: Calculate pip hashes
         id: pip-hash-check
         # tautologies are considered defense in depth
-        if: ${{ !cancelled() && (steps.buildfiles.outputs.files != '') && (github.repository == 'raimon49/pip-licenses') }}
+        if: ${{ !cancelled() && (steps.buildfiles.outputs.files != '') && (github.repository == 'poetry-in-the-code/pip-licenses') }}
         shell: bash
         env:
           FILES: ${{ steps.buildfiles.outputs.files }}
@@ -166,7 +166,7 @@ jobs:
       - name: Upload release bundle
         id: upload
         # tautologies are considered defense in depth
-        if: ${{ !cancelled() && (steps.buildfiles.outputs.files != '') && (github.repository == 'raimon49/pip-licenses') }}
+        if: ${{ !cancelled() && (steps.buildfiles.outputs.files != '') && (github.repository == 'poetry-in-the-code/pip-licenses') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pip_licenses-official-build-${{ github.sha }}
@@ -178,7 +178,7 @@ jobs:
   pypi-attest:
     name: Attest release distributions
     needs: pypi-build
-    if: ${{ needs.pypi-build.result == 'success' && needs.pypi-build.outputs.build_status == 'success' && github.event_name == 'release' && github.repository == 'raimon49/pip-licenses' && startsWith(github.ref, 'refs/tags/') }}
+    if: ${{ needs.pypi-build.result == 'success' && needs.pypi-build.outputs.build_status == 'success' && github.event_name == 'release' && github.repository == 'poetry-in-the-code/pip-licenses' && startsWith(github.ref, 'refs/tags/') }}
     runs-on: ubuntu-latest
     permissions:
       # IMPORTANT: this permission is mandatory for Build Attestation
@@ -200,7 +200,7 @@ jobs:
           # tautologies are considered defense in depth
           pattern: pip_licenses-official-build-*
           path: dist
-          repository: raimon49/pip-licenses
+          repository: poetry-in-the-code/pip-licenses
           merge-multiple: true
           github-token: ${{ github.token }}
           digest-mismatch: error
@@ -239,7 +239,7 @@ jobs:
   pypi-publish:
     name: Verify and publish to PyPI
     needs: [pypi-build, pypi-attest]
-    if: ${{ needs.pypi-build.result == 'success' && needs.pypi-attest.result == 'success' && needs.pypi-build.outputs.build_status == 'success' && github.event_name == 'release' && (github.repository == 'raimon49/pip-licenses') && startsWith(github.ref, 'refs/tags/') && (needs.pypi-build.outputs.build_status == 'success') }}
+    if: ${{ needs.pypi-build.result == 'success' && needs.pypi-attest.result == 'success' && needs.pypi-build.outputs.build_status == 'success' && github.event_name == 'release' && (github.repository == 'poetry-in-the-code/pip-licenses') && startsWith(github.ref, 'refs/tags/') && (needs.pypi-build.outputs.build_status == 'success') }}
     runs-on: ubuntu-latest
     # Specifying a GitHub environment is optional, but strongly encouraged
     # environment: pypi
@@ -267,13 +267,13 @@ jobs:
           artifact-ids: ${{ needs.pypi-build.outputs.artifact-id }}
           pattern: pip_licenses-official-build-*
           path: dist
-          repository: raimon49/pip-licenses
+          repository: poetry-in-the-code/pip-licenses
           merge-multiple: true
           github-token: ${{ github.token }}
           digest-mismatch: error
 
       - name: Verify checksums and GitHub provenance
-        if: ${{ success() && (github.repository == 'raimon49/pip-licenses') }}
+        if: ${{ success() && (github.repository == 'poetry-in-the-code/pip-licenses') }}
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -304,7 +304,7 @@ jobs:
           done
 
       - name: Publish package distributions to PyPI
-        if: ${{ success() && (github.repository == 'raimon49/pip-licenses') }}
+        if: ${{ success() && (github.repository == 'poetry-in-the-code/pip-licenses') }}
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
         with:
           skip-existing: true

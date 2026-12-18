@@ -50,13 +50,13 @@ block-beta
     * Branch name does **NOT** need `feature/` prefix. Because git-flow is configured differently for maintainers.
 3. Create a new venv environment and Install package for development via `make setup` .
     * Dependencies are managed by [PEP-735 groups](https://packaging.python.org/en/latest/specifications/dependency-groups/#dependency-groups).
-    * If you want to add dependency packages for development, edit [the correct entry in pyproject.toml](https://github.com/raimon49/pip-licenses/blob/next/pyproject.toml) file and re-run `make un-setup; make setup` .
+    * If you want to add dependency packages for development, edit [the correct entry in pyproject.toml](https://github.com/poetry-in-the-code/pip-licenses/blob/next/pyproject.toml) file and re-run `make un-setup; make setup` .
     * If you want to install the code under development, run `make local-install` .
     * If you want to test the code under development before pushing, run `make local-ci-check`
 
 ## Implementation and testing
 
-* `pip-licenses` always measures code coverage for code quality. If you implement a new feature, please also write new unit tests in `tests/` (caveat: historically these have gone in [test\_piplicenses.py](https://github.com/raimon49/pip-licenses/blob/master/test_piplicenses.py).
+* `pip-licenses` always measures code coverage for code quality. If you implement a new feature, please also write new unit tests in `tests/` (caveat: historically these have gone in [test\_piplicenses.py](https://github.com/poetry-in-the-code/pip-licenses/blob/master/test_piplicenses.py).
     * Tests can be run directly with `make test` (or as mentioned, `make local-ci-check` for end-to-end).
 * Code conventions follow the [PEP 8](https://www.python.org/dev/peps/pep-0008/).
     * You can lint the code by running `make lint` .
@@ -76,7 +76,7 @@ block-beta
 > network connection. As with any code, their behavior may change as the
 > repository changes.
 >
-> [Full GHI-373 Advisory](https://github.com/raimon49/pip-licenses/issues/373#issuecomment-7569878958)
+> [Full GHI-373 Advisory](https://github.com/poetry-in-the-code/pip-licenses/issues/373#issuecomment-7569878958)
 >
 > These examples are provided to demonstrate project usage, not as a security sandbox.
 > Review and assess the commands and dependencies before running them.
@@ -115,5 +115,5 @@ If you find a significant vulnerability, or evidence of one, please report it pr
 * We prefer that you use the
 [GitHub mechanism for privately reporting a vulnerability](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing/privately-reporting-a-security-vulnerability#privately-reporting-a-security-vulnerability).
 Under the
-[main repository's security tab](https://github.com/raimon49/pip-licenses/security), click
+[main repository's security tab](https://github.com/poetry-in-the-code/pip-licenses/security), click
 "Report a vulnerability" to open the advisory form.
