@@ -591,35 +591,35 @@ def _get_pkg_info(
                 break
         pkg_info[field_name] = value  # type: ignore[assignment]
 
-    fallback_paths: list[PackagePath] = []
+    fallback_files: list[tuple[PackagePath, Path]] = []
     if _with_license_files and not pkg_info["license_files"]:
         # GHI-469 -- no `License-File` is declared in the metadata, so fall
         # back to searching the files shipped in `.dist-info` (including
         # `licenses/`), like versions before v6.0 did. Files elsewhere in the
         # package (vendored licenses, `license.py`) are not considered.
-        fallback_paths = sorted(
-            (
-                rel_path
-                for rel_path in _filter_pkg_included_paths(
-                    pkg, LEGACY_LICENSE_BY_FILE_PATTERN
-                )
-                if len(rel_path.parts) > 1
-                and rel_path.parts[0].endswith(".dist-info")
-                and Path(str(pkg.locate_file(rel_path))).is_file()
-            ),
+        for rel_path in sorted(
+            _filter_pkg_included_paths(pkg, LEGACY_LICENSE_BY_FILE_PATTERN),
             key=lambda rel_path: rel_path.as_posix(),
-        )
+        ):
+            if (
+                len(rel_path.parts) < 2
+                or not rel_path.parts[0].endswith(".dist-info")
+                or ".." in rel_path.parts
+            ):
+                continue
+            # Same containment check as the other readers (GHSA-v5g4-rj82-j6hf)
+            abs_path = _contained_pkg_file(pkg, rel_path)
+            if abs_path is not None:
+                fallback_files.append((rel_path, abs_path))
         pkg_info["license_files"] = [
-            "/".join(rel_path.parts[1:]) for rel_path in fallback_paths
+            "/".join(rel_path.parts[1:]) for rel_path, _ in fallback_files
         ]
 
-    if fallback_paths:
-        # Read each text from the file that was found, not by name again.
+    if fallback_files:
+        # Read each text from the resolved file that passed the check.
         pkg_info["license_texts"] = [
-            Path(str(pkg.locate_file(rel_path))).read_text(
-                encoding="utf-8", errors="backslashreplace"
-            )
-            for rel_path in fallback_paths
+            abs_path.read_text(encoding="utf-8", errors="backslashreplace")
+            for _, abs_path in fallback_files
         ]
     elif _with_license_files:  # conditional for < v6+
         pkg_texts: Union[list[Union[str, None]], None] = (

@@ -1816,6 +1816,49 @@ class CoreHelperTestCase(unittest.TestCase):
         )
         self.assertEqual(pkg_info["license_texts"], ["OWN", "OWN2"])
 
+    def test_license_file_search_stays_inside_the_install_root(
+        self,
+    ) -> None:
+        """GHI-469: the fallback keeps the GHSA-v5g4-rj82-j6hf boundary.
+
+        A `..` entry in RECORD and a symlink pointing out of `.dist-info`
+        must not be read, even when the file they name exists.
+        """
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            site = Path(tmp_dir) / "site"
+            dist_info = site / "trav-1.0.dist-info"
+            dist_info.mkdir(parents=True)
+            (Path(tmp_dir) / "LICENSE.private").write_text("SECRET", "utf-8")
+            (dist_info / "METADATA").write_text(
+                "Metadata-Version: 2.1\nName: trav\nVersion: 1.0\n",
+                encoding="utf-8",
+            )
+            (dist_info / "LICENSE").write_text("OWN", "utf-8")
+            record = (
+                "trav-1.0.dist-info/METADATA,,\n"
+                "trav-1.0.dist-info/LICENSE,,\n"
+                "trav-1.0.dist-info/../../LICENSE.private,,\n"
+            )
+            try:
+                (dist_info / "LICENSE.link").symlink_to(
+                    Path(tmp_dir) / "LICENSE.private"
+                )
+            except (OSError, NotImplementedError):
+                pass
+            else:
+                record += "trav-1.0.dist-info/LICENSE.link,,\n"
+            (dist_info / "RECORD").write_text(
+                record + "trav-1.0.dist-info/RECORD,,\n", encoding="utf-8"
+            )
+            pkg = Distribution.at(dist_info)
+
+            pkg_info = piplicenses.core._get_pkg_info(
+                pkg, with_license_files=True
+            )
+
+        self.assertEqual(pkg_info["license_files"], ["LICENSE"])
+        self.assertEqual(pkg_info["license_texts"], ["OWN"])
+
     def test_bad_call_of_get_pkg_info_when_passing_junk(self) -> None:
         """Tests that args for `piplicenses.core._get_pkg_info` are type validated at runtime.
 
