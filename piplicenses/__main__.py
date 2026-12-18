@@ -136,10 +136,8 @@ def main(*args: Any, **kwargs: Any) -> int:
     2. Values from `overrides`.
     3. Remaining keyword arguments.
 
-    The merged values are passed to `Configuration`. This function does not
-    currently perform a separate validation pass on the overrides before
-    constructing that configuration. Said another way: The internal behavior
-    of overrides is inherently undefined at this time.
+    The parser validates the final configuration after applying the overrides.
+    Invalid combinations are reported as argument errors.
 
     Output and exit status
     ----------------------
@@ -208,10 +206,6 @@ def main(*args: Any, **kwargs: Any) -> int:
 
     if flags:
         argv = list(argv) + list(flags)
-    parser = create_parser()
-    cli_args = parser.parse_args(args=argv)
-
-    # BETA: handle v6.0+ overrides
     overrides_parsed_as_dict: dict[str, Any] = {}
     if overrides:
         overrides_parsed_as_dict = add_overrides(
@@ -220,14 +214,10 @@ def main(*args: Any, **kwargs: Any) -> int:
     # any remaining kwargs are also treated as overrides
     overrides_parsed_as_dict.update(kwargs)
 
-    # TODO: validate overrides
-
-    # merge (CLI first, then overrides win)
-    merged = dict(vars(cli_args))
-    merged.update(overrides_parsed_as_dict)
-
-    # TODO: re-validate merged
-    _config: Configuration = Configuration(**merged)
+    parser = create_parser()
+    _config: Configuration = parser.parse_args(
+        args=argv, overrides=overrides_parsed_as_dict
+    )
 
     exit_code: int = 0
     try:
