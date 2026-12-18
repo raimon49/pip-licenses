@@ -19,6 +19,7 @@ Dump the software license list of Python packages installed with pip.
 * [Description](#description)
 * [Installation](#installation)
 * [Usage](#usage)
+    * [Use with pre-commit or prek](#use-with-pre-commit-or-prek)
 * [Command\-Line Options](#command-line-options)
     * [Common options](#common-options)
         * [Option: python](#option-python)
@@ -128,6 +129,41 @@ demo$ pip-licenses
 
 > [!TIP]
 > Alternatively execute the command within `virtualenv` (or the legacy `venv`) environment.
+
+### Use with pre-commit or prek
+
+Install `pip-licenses` in the project environment you want to check,
+then add it as a local hook to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: local
+    hooks:
+      - id: pip-licenses
+        name: Check installed package licenses
+        entry: pip-licenses
+        language: system
+        pass_filenames: false
+        always_run: true
+        args: [--partial-match, --fail-on=GPL;LGPL;AGPL]
+```
+
+Replace the `--fail-on` list with the licenses your project does not
+allow. Because this uses `language: system`, neither `pre-commit` nor
+`prek` creates an isolated environment for the hook: `pip-licenses`
+must be available on `PATH` and installed in the environment whose
+packages should be checked. Activate that environment before running
+the hook, or adjust `entry` to point to its `pip-licenses` executable.
+
+`pass_filenames: false` is used because the hook checks installed
+packages rather than staged files, and `always_run: true` ensures the
+check still runs when no files match. Run it with either tool:
+
+```bash
+pre-commit run --all-files
+# or
+prek run --all-files
+```
 
 ## Command-Line Options
 
