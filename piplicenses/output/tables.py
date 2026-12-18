@@ -266,9 +266,17 @@ def _is_legacy_license_scalar_field(field: str) -> bool:
 def _format_legacy_license_scalar_field(field: str, pkg: _PackageInfo) -> str:
     """Format a singular v6.0 license field from its legacy scalar.
 
+    A package without a license file has no legacy scalar in `pkg`
+    (unknown values are dropped before output), so a missing or empty
+    value falls back to `LICENSE_UNKNOWN` instead of raising KeyError.
+
     WILL be REMOVED in v6.1+
     """
-    return cast(str, pkg[FIELDS_TO_METADATA_KEYS[field]])
+    return cast(
+        str,
+        pkg.get(FIELDS_TO_METADATA_KEYS[field], LICENSE_UNKNOWN)
+        or LICENSE_UNKNOWN,
+    )
 
 
 def _format_dynamic_field_value(

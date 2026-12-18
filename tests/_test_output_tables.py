@@ -42,11 +42,11 @@ from typing import Any, Union, cast
 from unittest.mock import patch
 
 # now import test fixtures
+import piplicenses.output
 from piplicenses import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
 
 # TODO: minor refactor -- should not need create_parser here
 from piplicenses.cli import Configuration, create_parser
-
 # from PR 495 -- TODO: eventual apply single responsibility principle
 from piplicenses.cli.pseudo_choices import (
     FormatArg,
@@ -205,6 +205,60 @@ class CreateLicensesTableHelperTests(unittest.TestCase):
             _format_legacy_license_scalar_field("LicenseText", pkg),
             pkg[FIELDS_TO_METADATA_KEYS["LicenseText"]],
         )
+
+    # WILL change to expected failure in v6.1+
+    @unittest.skipUnless(
+        "6.0." in piplicenses.output.__version__, "legacy v6.0 only"
+    )
+    def test_format_legacy_license_scalar_field_without_license_file(
+        self,
+    ) -> None:
+        """A package without a license file lists UNKNOWN (GHI #485).
+
+        _get_pkg_info drops unknown legacy values, so the license_file
+        and license_text keys can be missing from pkg entirely. That
+        used to raise KeyError with --with-license-file.
+        """
+        pkg = self._pkg(license_files=[])
+        for field in ("LicenseFile", "LicenseText"):
+            with self.subTest(field=field):
+                self.assertNotIn(FIELDS_TO_METADATA_KEYS[field], pkg)
+                self.assertEqual(
+                    _format_legacy_license_scalar_field(field, pkg),
+                    LICENSE_UNKNOWN,
+                )
+
+    # WILL change to expected failure in v6.1+
+    @unittest.skipUnless(
+        "6.0." in piplicenses.output.__version__, "legacy v6.0 only"
+    )
+    def test_format_legacy_license_scalar_field_empty_value(self) -> None:
+        pkg = self._pkg(license_file="", license_text="")
+        for field in ("LicenseFile", "LicenseText"):
+            with self.subTest(field=field):
+                self.assertEqual(
+                    _format_legacy_license_scalar_field(field, pkg),
+                    LICENSE_UNKNOWN,
+                )
+
+    # WILL change to expected failure in v6.1+
+    @unittest.skipUnless(
+        "6.0." in piplicenses.output.__version__, "legacy v6.0 only"
+    )
+    def test_format_field_without_license_file(self) -> None:
+        """The --with-license-file fields must not raise (GHI #485)."""
+        args = create_parser().parse_args(
+            ["--format=plain", "--with-license-file"]
+        )
+        pkg = self._pkg(license_files=[])
+        for field in ("LicenseFile", "LicenseText"):
+            with (
+                self.subTest(field=field),
+                patch(_TABLES_VERSION, "6.0.2"),  # legacy branch is active
+            ):
+                self.assertEqual(
+                    _format_field(args, field, pkg), LICENSE_UNKNOWN
+                )
 
     def test_format_dynamic_field_value_by_format(self) -> None:
         value = ["LICENSE", "COPYING"]
@@ -453,3 +507,9 @@ class CreateSummaryTableTests(unittest.TestCase):
                             for count, license in expected
                         ],
                     )
+
+
+__all__ = [
+    """CreateLicensesTableHelperTests""",
+    """CreateSummaryTableTests""",
+]
