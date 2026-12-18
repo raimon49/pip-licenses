@@ -48,9 +48,9 @@ Namely:
 All Templates expect a `delimiter` (e.g., "-" (dash) or "_" (underscore))
 and a base `dest` (e.g., "")
 
-See [GHI-375](https://github.com/raimon49/pip-licenses/issues/375).
+See [GHI-375](https://github.com/poetry-in-the-code/pip-licenses/issues/375).
 
-[GHI-81](https://github.com/raimon49/pip-licenses/issues/81):
+[GHI-81](https://github.com/poetry-in-the-code/pip-licenses/issues/81):
 Not part of the public API. Subject to sudden changes, or removal.
 """
 
@@ -59,7 +59,7 @@ Not part of the public API. Subject to sudden changes, or removal.
 from string import Template
 from typing import Literal
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 FORMAT_ENABLE_PREFIX: Literal["show", "include", "with", "enable"] = "with"
 """This prefix is used for names used in enabling format fields of the config.
 
@@ -291,8 +291,8 @@ def reduce_to_config_form(base_hint: str) -> str:
     )
 
 
-# See https://github.com/raimon49/pip-licenses/issues/360
-# See https://github.com/raimon49/pip-licenses/issues/359
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/359
 # placeholder for transient config file Format mapping types
 
 

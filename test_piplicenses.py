@@ -1288,17 +1288,29 @@ class TestUtilities(unittest.TestCase):
     def test_extract_urls_single_entries(self) -> None:
         metadata = TestUtilities._mock_metadata(
             urls=[
-                "Homepage, https://github.com/raimon49/pip-licenses",
-                "Bug Tracker, https://github.com/raimon49/pip-licenses/issues",
+                "Homepage, https://github.com/poetry-in-the-code/pip-licenses",
+                "Bug Tracker, https://github.com/poetry-in-the-code/pip-licenses/issues",
             ]
         )
         self.assertEqual(
             extract_urls(metadata),
             {
-                "homepage": "https://github.com/raimon49/pip-licenses",
-                "bug tracker": "https://github.com/raimon49/pip-licenses/issues",
+                "homepage": "https://github.com/poetry-in-the-code/pip-licenses",
+                "bug tracker": "https://github.com/poetry-in-the-code/pip-licenses/issues",
             },
         )
+
+    def test_extract_urls_raises_on_project_url_without_comma(self) -> None:
+        """Test that piplicenses.core.extract_urls raises on spec violations."""
+        _invalid_metadata = TestUtilities._mock_metadata(
+            [
+                "https://github.com/poetry-in-the-code/pip-licenses",
+                "Homepage, https://pypi.org/project/pip-licenses",
+            ]
+        )
+        with self.assertRaises(ValueError):
+            extract_urls(_invalid_metadata)
+        # TODO: test raise on labels longer than length 32
 
     def test_extract_urls_empty_value_becomes_none(self) -> None:
         metadata = TestUtilities._mock_metadata(["Source Code,   "])
@@ -1310,7 +1322,7 @@ class TestUtilities(unittest.TestCase):
     def test_urls_duplicate_key_can_be_mocked(self) -> None:
         _url_key_in = "Homepage"
         _url_key_out = _url_key_in.lower()
-        _url_value_1 = "https://github.com/raimon49/pip-licenses"
+        _url_value_1 = "https://github.com/poetry-in-the-code/pip-licenses"
         _url_value_2 = "https://pypi.org/pip-licenses"
         _url_key_comma_value_1 = f"{_url_key_in}, {_url_value_1}"
         _url_key_comma_value_2 = f"{_url_key_in}, {_url_value_2}"
@@ -1362,7 +1374,9 @@ class TestUtilities(unittest.TestCase):
         _url_key_1 = "source"
         _url_key_2 = "documentation"
         _url_value_1 = None
-        _url_value_2 = "https://github.com/raimon49/pip-licenses/docs"
+        _url_value_2 = (
+            "https://github.com/poetry-in-the-code/pip-licenses/docs"
+        )
         _url_key_comma_value_1 = f"{_url_key_1},    "
         _url_key_comma_value_2 = f"{_url_key_2}, {_url_value_2}"
 
@@ -1387,7 +1401,7 @@ class TestUtilities(unittest.TestCase):
     def test_extract_urls_duplicate_key_becomes_list(self) -> None:
         metadata = TestUtilities._mock_metadata(
             [
-                "Homepage, https://github.com/raimon49/pip-licenses",
+                "Homepage, https://github.com/poetry-in-the-code/pip-licenses",
                 "Homepage, https://pypi.org/pip-licenses",
             ]
         )
@@ -1395,7 +1409,7 @@ class TestUtilities(unittest.TestCase):
             piplicenses.extract_urls(metadata),
             {
                 "homepage": [
-                    "https://github.com/raimon49/pip-licenses",
+                    "https://github.com/poetry-in-the-code/pip-licenses",
                     "https://pypi.org/pip-licenses",
                 ]
             },
@@ -1406,7 +1420,7 @@ class TestUtilities(unittest.TestCase):
     ) -> None:
         metadata = TestUtilities._mock_metadata(
             [
-                "HomePage, https://github.com/raimon49/pip-licenses",
+                "HomePage, https://github.com/poetry-in-the-code/pip-licenses",
                 " homepage , https://pypi.org/pip-licenses/docs ",
             ]
         )
@@ -1414,7 +1428,7 @@ class TestUtilities(unittest.TestCase):
             piplicenses.extract_urls(metadata),
             {
                 "homepage": [
-                    "https://github.com/raimon49/pip-licenses",
+                    "https://github.com/poetry-in-the-code/pip-licenses",
                     "https://pypi.org/pip-licenses/docs",
                 ]
             },
@@ -1423,7 +1437,7 @@ class TestUtilities(unittest.TestCase):
     def test_urls_duplicate_key_can_be_sorted(self) -> None:
         _url_key_in = "Homepage"
         # _url_key_out = _url_key_in.lower()  # unused for this test
-        _url_value_1 = "https://github.com/raimon49/pip-licenses"
+        _url_value_1 = "https://github.com/poetry-in-the-code/pip-licenses"
         _url_value_2 = "https://pypi.org/pip-licenses"
         _url_key_comma_value_1 = f"{_url_key_in}, {_url_value_1}"
         _url_key_comma_value_2 = f"{_url_key_in}, {_url_value_2}"
@@ -1447,7 +1461,9 @@ class TestUtilities(unittest.TestCase):
         _url_key_1 = "source"
         _url_key_2 = "documentation"
         # _url_value_1 = None  # unused for this test
-        _url_value_2 = "https://github.com/raimon49/pip-licenses/docs"
+        _url_value_2 = (
+            "https://github.com/poetry-in-the-code/pip-licenses/docs"
+        )
         _url_key_comma_value_1 = f"{_url_key_1},    "
         _url_key_comma_value_2 = f"{_url_key_2}, {_url_value_2}"
 
@@ -1732,7 +1748,7 @@ class CoreHelperTestCase(unittest.TestCase):
                 piplicenses.core._get_pkg_info(
                     pkg=_test_pkg, **vars(_test_configuration)
                 ),  # test key-word form
-            )  # GHI-366 -- See https://github.com/raimon49/pip-licenses/issues/366
+            )  # GHI-366 -- See https://github.com/poetry-in-the-code/pip-licenses/issues/366
 
     def test_bad_call_of_get_pkg_info_when_passing_junk(self) -> None:
         """Tests that args for `piplicenses.core._get_pkg_info` are type validated at runtime.
@@ -2304,7 +2320,13 @@ def test_allow_only(monkeypatch: pytest.MonkeyPatch) -> None:
         "GNU General Public License (GPL)",
         "GNU Library or Lesser General Public License (LGPL)",
     )
-    allow_only_args = ["--allow-only={}".format(";".join(licenses))]
+    # Check a single known package, so that other packages installed in the
+    # environment (system packages in a distribution build root, for example)
+    # cannot be reported first.
+    allow_only_args = [
+        "--allow-only={}".format(";".join(licenses)),
+        "--packages=pluggy",
+    ]
     mocked_stdout = MockStdStream()
     mocked_stderr = MockStdStream()
     monkeypatch.setattr(sys.stdout, "write", mocked_stdout.write)
@@ -2355,6 +2377,7 @@ def test_allow_only_partial(monkeypatch: pytest.MonkeyPatch) -> None:
     allow_only_args = [
         "--partial-match",
         "--allow-only={}".format(";".join(licenses)),
+        "--packages=pluggy",
     ]
     mocked_stdout = MockStdStream()
     mocked_stderr = MockStdStream()
@@ -2399,7 +2422,10 @@ def test_allow_only_with_empty_tokens(
         "GNU Library or Lesser General Public License (LGPL)",
     )
     # leading/trailing and consecutive semicolons + spaces
-    allow_only_args = ["--allow-only= ; ;{};; ".format(";".join(licenses))]
+    allow_only_args = [
+        "--allow-only= ; ;{};; ".format(";".join(licenses)),
+        "--packages=pluggy",
+    ]
     mocked_stdout = MockStdStream()
     mocked_stderr = MockStdStream()
     monkeypatch.setattr(sys.stdout, "write", mocked_stdout.write)

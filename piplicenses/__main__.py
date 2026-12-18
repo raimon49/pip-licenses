@@ -37,7 +37,7 @@ Usage to be documented. See the README.md for now.
 """
 
 from typing import (
-    Any,  # See https://github.com/raimon49/pip-licenses/issues/360
+    Any,  # See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 )
 
 from . import (
@@ -74,7 +74,7 @@ def add_overrides(
 
     TBD: This could allow use-cases like wrapping and extending pip-licenses.
     Still unclear if this is actually useful yet.
-    See [GHI 81](https://github.com/raimon49/pip-licenses/issues/81).
+    See [GHI 81](https://github.com/poetry-in-the-code/pip-licenses/issues/81).
 
     Arguments:
      - input_dict: dict -- Optional input dictionary to override
@@ -108,7 +108,7 @@ def main(*args: Any, **kwargs: Any) -> int:
     Experimentally,
     The function also supports passing an argument list directly, adding extra
     command-line flags, and supplying configuration overrides.
-    See [GHI 81](https://github.com/raimon49/pip-licenses/issues/81).
+    See [GHI 81](https://github.com/poetry-in-the-code/pip-licenses/issues/81).
 
     Supported call styles:
       * `main()`                           -> CLI argv (default; stable)
@@ -235,7 +235,7 @@ def main(*args: Any, **kwargs: Any) -> int:
 
         output_file = (
             str(_config.output_file) if _config.output_file else None
-        )  # normalize as string -- https://github.com/raimon49/pip-licenses/issues/389
+        )  # normalize as string -- https://github.com/poetry-in-the-code/pip-licenses/issues/389
         save_if_needs(output_file, output_string)
 
         # prior to v6.0.0b7 this exception was an actual sys.exit(int) call,

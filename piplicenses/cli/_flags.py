@@ -30,7 +30,7 @@
 
 To be documented?
 
-See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360).
+See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360).
 """
 
 from typing import (
@@ -62,17 +62,17 @@ from ._format_nomenclature import (
 
 # Mark: Flag Nomenclature
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 _ARG_PREFIX: Literal["-", "+", ""] = "-"  # e.g., a dash
 """Not part of the public API."""
 
 # UNUSED
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 _LONG_ARG_PREFIX: str = f"{_ARG_PREFIX}{_ARG_PREFIX}"  # e.g., two dashes
 """Not part of the public API."""
 
 # UNUSED
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 _scope_primitives: list[
     Literal["global", "fields", "contents", "files", "paths"]
 ] = [
@@ -84,7 +84,7 @@ _scope_primitives: list[
 
 
 # UNUSED
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # see typing.TypeIs
 def _is_scope(value: object) -> bool:
     """Return whether value is exactly a compiled regular expression.
@@ -133,7 +133,7 @@ _FORMAT_FLAG_BASE_GROUP_D: set[str] = {
 """flags that can toggle via enable/disable."""
 
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 class ToggleFlagMap(TypedDict):
     enable: str
     disable: str

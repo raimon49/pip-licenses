@@ -34,7 +34,7 @@ It assumes the CLI defines paired flags on the same canonical dest, e.g.
 both mutate args.with_license_files = True/False.
 """
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 from typing import Union
 
 from ._argparse_bridge import argparse
@@ -75,14 +75,14 @@ from ._format_config import validate_file_format_namespace
 # )
 
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 _ARGUMENT_GROUP_TYPE = type(
     argparse.ArgumentParser().add_argument_group("Group Type")
 )
 """Not part of the public API."""
 
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # morally this is a special boolean of typing.TypeIs[re.Pattern] but that requires python3.13+
 # see typing.TypeIs
 def _is_argument_group(value: object) -> bool:
@@ -90,7 +90,7 @@ def _is_argument_group(value: object) -> bool:
     return type(value) is _ARGUMENT_GROUP_TYPE
 
 
-# See https://github.com/raimon49/pip-licenses/issues/360
+# See https://github.com/poetry-in-the-code/pip-licenses/issues/360
 # morally this is a special boolean of typing.TypeIs[re.Pattern] but that requires python3.13+
 # see typing.TypeIs
 def _is_valid_argument_container(value: object) -> bool:

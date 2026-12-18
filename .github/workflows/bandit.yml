@@ -32,8 +32,12 @@ jobs:
         with:
           persist-credentials: false
           allow-unsafe-pr-checkout: false
+      - name: Setup Select Plugins
+        shell: bash
+        run: |
+          pip install bandit-markdown bandit-high-entropy-string bandit-ban-network-requests
       - name: Bandit Scan
-        uses: reactive-firewall/python-bandit-scan@ce28aaa1f77b5310e1a14e575d33a1f5c10a2b99 # v2.4
+        uses: reactive-firewall/python-bandit-scan@689a457d530b247812050dab4f885acc2e46a4fc # v2.4-dev
         with:  # optional arguments
           # exit with 0, even with results found
           # exit_zero: true  # optional, default is DEFAULT

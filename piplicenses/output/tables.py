@@ -179,7 +179,7 @@ def _handle_multiple_value_field(
 
 
 # The package information mapping yielded by piplicenses.core.get_packages
-# See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+# See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
 _PackageInfo = dict[
     str, Union[str, list[str], dict[str, Union[str, list[str], None]]]
 ]
@@ -190,7 +190,7 @@ def _format_license_field(
     pkg: _PackageInfo,
 ) -> Union[
     SetLike, str, None
-]:  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+]:  # See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
     """Format the "License" field from the sources selected by `--from`.
 
     The selected license names are sorted and joined with `"; "`.
@@ -281,7 +281,7 @@ def _format_legacy_license_scalar_field(field: str, pkg: _PackageInfo) -> str:
 
 def _format_dynamic_field_value(
     args: Configuration,
-    field: str,  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+    field: str,  # See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
     value: Union[str, list[str], dict[str, Union[str, list[str], None]]],
 ) -> Union[str, list[str]]:
     """Format the non-empty value of a dynamic (v6) field for the format.
@@ -336,7 +336,7 @@ def _format_field(
     args: Configuration, field: str, pkg: _PackageInfo
 ) -> Union[
     SetLike, str, None
-]:  # See [GHI-360](https://github.com/raimon49/pip-licenses/issues/360)
+]:  # See [GHI-360](https://github.com/poetry-in-the-code/pip-licenses/issues/360)
     """Format the value of one output `field` for one package `pkg`."""
     if field == "License":
         return _format_license_field(args, pkg)
@@ -380,9 +380,19 @@ def create_summary_table(args: Configuration) -> PrettyTable:
         for pkg in get_packages(args)
     )
 
-    table = factory_styled_table_with_args(args, SUMMARY_FIELD_NAMES)
+    # SUMMARY_FIELD_NAMES is an unordered set, so the column order is chosen
+    # here and each row is built by field name: the header and the values
+    # then agree whatever order the set iterates in.
+    fields = sorted(SUMMARY_FIELD_NAMES)
+    table = factory_styled_table_with_args(args, fields)
     for license, count in counts.items():
-        table.add_row([count, license])
+        if not license or not isinstance(count, int):  # pragma: no cover
+            continue  # don't report falsey stuff (e.g., None, "", '', etc.) in summary
+        values: dict[str, Union[int, str]] = {
+            "Count": count,
+            "License": license,
+        }
+        table.add_row([values[field] for field in fields])
     return table
 
 
