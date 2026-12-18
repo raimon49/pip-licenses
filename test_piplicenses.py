@@ -1304,7 +1304,7 @@ class TestUtilities(unittest.TestCase):
         """Test that piplicenses.core.extract_urls raises on spec violations."""
         _invalid_metadata = TestUtilities._mock_metadata(
             [
-                "https://github.com/raimon49/pip-licenses",
+                "https://github.com/poetry-in-the-code/pip-licenses",
                 "Homepage, https://pypi.org/project/pip-licenses",
             ]
         )

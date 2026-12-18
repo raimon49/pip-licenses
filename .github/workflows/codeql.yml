@@ -15,7 +15,7 @@ on:
   push:
     branches: [ "master", "next" ]
   pull_request:
-    branches: [ "master", "next" ]
+    branches: [ "main", "master", "next", "feature-*", "patch-*", "HOTFIX-*", "dev-*" ]
   schedule:
     - cron: '35 22 * * 3'
 
@@ -34,11 +34,10 @@ jobs:
     permissions:
       # required for all workflows
       security-events: write
-
       # only required for workflows in private repositories
       actions: read
       contents: read
-
+      # nothing else
     strategy:
       fail-fast: false
       matrix:

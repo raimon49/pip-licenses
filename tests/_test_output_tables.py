@@ -43,8 +43,10 @@ from unittest.mock import patch
 
 # now import test fixtures
 from piplicenses import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
+
 # TODO: minor refactor -- should not need create_parser here
 from piplicenses.cli import Configuration, create_parser
+
 # from PR 495 -- TODO: eventual apply single responsibility principle
 from piplicenses.cli.pseudo_choices import (
     FormatArg,
@@ -53,7 +55,6 @@ from piplicenses.cli.pseudo_choices import (
     get_value_from_enum,
     value_to_enum_key,
 )
-
 from piplicenses.output import create_output_string, get_output_fields
 from piplicenses.output._html_helpers import wrap_ul
 from piplicenses.output.tables import (
