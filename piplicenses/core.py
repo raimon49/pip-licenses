@@ -70,7 +70,7 @@ from . import (
     TYPE_CHECKING,  # noqa: F401 -- Re-export as part of our internal typing API
     Path,  # from pathlib import Path
     __pkgname__,
-    __version__,  # noqa: F401 -- Re-export as part of data API
+    __version__,  # Re-export as part of data API (also used below)
     deduplicate_and_normalize,
     normalize_pkg_name,
     normalize_pkg_name_and_version,
@@ -547,6 +547,7 @@ def _get_pkg_info(
             _config.with_license_file if _conf_is_truthy else False,  # type: ignore[union-attr]
         ),  # type: ignore[union-attr]
     )
+    _with_legacy_files: bool = _with_license_files  # TODO: GHI-407
     _with_other_files: bool = kwargs.get(
         "with_other_files",
         _config.with_other_files if _conf_is_truthy else False,  # type: ignore[union-attr]
@@ -592,11 +593,17 @@ def _get_pkg_info(
         pkg_info[field_name] = value  # type: ignore[assignment]
 
     fallback_files: list[tuple[PackagePath, Path]] = []
-    if _with_license_files and not pkg_info["license_files"]:
+    if (
+        _with_license_files
+        and not pkg_info["license_files"]
+        and ("6.0." in __version__ or _with_legacy_files)
+    ):
         # GHI-469 -- no `License-File` is declared in the metadata, so fall
         # back to searching the files shipped in `.dist-info` (including
         # `licenses/`), like versions before v6.0 did. Files elsewhere in the
         # package (vendored licenses, `license.py`) are not considered.
+        # Legacy compatibility only: after v6.1 this is meant to depend on
+        # `--with-legacy-files` alone, see GHI-407.
         for rel_path in sorted(
             _filter_pkg_included_paths(pkg, LEGACY_LICENSE_BY_FILE_PATTERN),
             key=lambda rel_path: rel_path.as_posix(),
