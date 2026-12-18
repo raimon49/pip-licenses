@@ -273,7 +273,9 @@ def _format_legacy_license_scalar_field(field: str, pkg: _PackageInfo) -> str:
     WILL be REMOVED in v6.1+
     """
     return cast(
-        str, pkg.get(FIELDS_TO_METADATA_KEYS[field]) or LICENSE_UNKNOWN
+        str,
+        pkg.get(FIELDS_TO_METADATA_KEYS[field], LICENSE_UNKNOWN)
+        or LICENSE_UNKNOWN,
     )
 
 
