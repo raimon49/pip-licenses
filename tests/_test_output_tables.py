@@ -47,6 +47,7 @@ from piplicenses import FIELDS_TO_METADATA_KEYS, LICENSE_UNKNOWN
 
 # TODO: minor refactor -- should not need create_parser here
 from piplicenses.cli import Configuration, create_parser
+
 # from PR 495 -- TODO: eventual apply single responsibility principle
 from piplicenses.cli.pseudo_choices import (
     FormatArg,
