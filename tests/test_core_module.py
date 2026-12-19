@@ -30,12 +30,23 @@ This module tests the internal components of `piplicenses.core` and their
 helpers.
 
 1. Test the package filter of get_packages (core._should_skip_package).
+2. Test the filtering helpers of get_packages (GHI #511): identify, extract,
+   ignore, select and system-package filters (tests._test_core_filtering).
 
 """
 
 from . import unittest
 
 # MARK: Test Classes
+from ._test_core_filtering import (
+    CanSkipExcludedSystemPackageTests,  # noqa: F401 -- Import as part of test API
+    CanSkipUnselectedPackageTests,  # noqa: F401 -- Import as part of test API
+    ExtractIgnoredSetTests,  # noqa: F401 -- Import as part of test API
+    ExtractSelectedSetTests,  # noqa: F401 -- Import as part of test API
+    IdentifyPackageTests,  # noqa: F401 -- Import as part of test API
+    IsIgnoredPackageTests,  # noqa: F401 -- Import as part of test API
+    ShouldSkipPackageTests,  # noqa: F401 -- Import as part of test API
+)
 from ._test_core_packages import (
     ShouldSkipPackageDefaultsTests,  # noqa: F401 -- Import as part of test API
 )
