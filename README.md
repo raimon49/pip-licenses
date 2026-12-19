@@ -424,6 +424,8 @@ demo$ pip-licenses --format=json-license-finder
 
 When executed with the `--format=csv` option, you can output list in quoted CSV format. Useful when you want to copy/paste the output to an Excel sheet.
 
+Cell values that begin with `=`, `+`, `-`, `@`, a tab or a carriage return get a leading apostrophe, so spreadsheet applications keep them as text instead of evaluating them as formulas. The apostrophe is a spreadsheet convention: Excel/Calc/Sheets hide it, but other CSV readers keep it as part of the value, and a value that is just `-` gains it too.
+
 [Example 26](./docs/examples/20-format/26-format-csv.md)
 
 ```console
