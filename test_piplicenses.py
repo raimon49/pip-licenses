@@ -1750,6 +1750,115 @@ class CoreHelperTestCase(unittest.TestCase):
                 ),  # test key-word form
             )  # GHI-366 -- See https://github.com/poetry-in-the-code/pip-licenses/issues/366
 
+    def test_license_file_search_when_no_license_file_is_declared(
+        self,
+    ) -> None:
+        """GHI-469: a LICENSE in `.dist-info` is found without `License-File`."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            dist_info = Path(tmp_dir) / "nodecl-1.0.dist-info"
+            dist_info.mkdir()
+            (dist_info / "METADATA").write_text(
+                "Metadata-Version: 2.1\nName: nodecl\nVersion: 1.0\n",
+                encoding="utf-8",
+            )
+            (dist_info / "LICENSE").write_text("Some license text", "utf-8")
+            (dist_info / "RECORD").write_text(
+                "nodecl-1.0.dist-info/METADATA,,\n"
+                "nodecl-1.0.dist-info/LICENSE,,\n"
+                "nodecl-1.0.dist-info/RECORD,,\n",
+                encoding="utf-8",
+            )
+            pkg = Distribution.at(dist_info)
+
+            pkg_info = piplicenses.core._get_pkg_info(
+                pkg, with_license_files=True
+            )
+
+        self.assertEqual(pkg_info["license_files"], ["LICENSE"])
+        self.assertEqual(pkg_info["license_texts"], ["Some license text"])
+
+    def test_license_file_search_ignores_files_outside_dist_info(
+        self,
+    ) -> None:
+        """GHI-469: vendored licenses and `license.py` are not picked up."""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            dist_info = root / "foo-1.0.dist-info"
+            (dist_info / "licenses").mkdir(parents=True)
+            (root / "foo" / "_vendor" / "bar").mkdir(parents=True)
+            (dist_info / "METADATA").write_text(
+                "Metadata-Version: 2.1\nName: foo\nVersion: 1.0\n",
+                encoding="utf-8",
+            )
+            (dist_info / "LICENSE").write_text("OWN", "utf-8")
+            (dist_info / "licenses" / "COPYING").write_text("OWN2", "utf-8")
+            (root / "foo" / "_vendor" / "bar" / "LICENSE").write_text(
+                "VENDORED", "utf-8"
+            )
+            (root / "foo" / "license.py").write_text("x = 1\n", "utf-8")
+            (dist_info / "RECORD").write_text(
+                "foo-1.0.dist-info/METADATA,,\n"
+                "foo-1.0.dist-info/LICENSE,,\n"
+                "foo-1.0.dist-info/licenses/COPYING,,\n"
+                "foo/_vendor/bar/LICENSE,,\n"
+                "foo/license.py,,\n"
+                "foo-1.0.dist-info/RECORD,,\n",
+                encoding="utf-8",
+            )
+            pkg = Distribution.at(dist_info)
+
+            pkg_info = piplicenses.core._get_pkg_info(
+                pkg, with_license_files=True
+            )
+
+        self.assertEqual(
+            pkg_info["license_files"], ["LICENSE", "licenses/COPYING"]
+        )
+        self.assertEqual(pkg_info["license_texts"], ["OWN", "OWN2"])
+
+    def test_license_file_search_stays_inside_the_install_root(
+        self,
+    ) -> None:
+        """GHI-469: the fallback keeps the GHSA-v5g4-rj82-j6hf boundary.
+
+        A `..` entry in RECORD and a symlink pointing out of `.dist-info`
+        must not be read, even when the file they name exists.
+        """
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            site = Path(tmp_dir) / "site"
+            dist_info = site / "trav-1.0.dist-info"
+            dist_info.mkdir(parents=True)
+            (Path(tmp_dir) / "LICENSE.private").write_text("SECRET", "utf-8")
+            (dist_info / "METADATA").write_text(
+                "Metadata-Version: 2.1\nName: trav\nVersion: 1.0\n",
+                encoding="utf-8",
+            )
+            (dist_info / "LICENSE").write_text("OWN", "utf-8")
+            record = (
+                "trav-1.0.dist-info/METADATA,,\n"
+                "trav-1.0.dist-info/LICENSE,,\n"
+                "trav-1.0.dist-info/../../LICENSE.private,,\n"
+            )
+            try:
+                (dist_info / "LICENSE.link").symlink_to(
+                    Path(tmp_dir) / "LICENSE.private"
+                )
+            except (OSError, NotImplementedError):
+                pass
+            else:
+                record += "trav-1.0.dist-info/LICENSE.link,,\n"
+            (dist_info / "RECORD").write_text(
+                record + "trav-1.0.dist-info/RECORD,,\n", encoding="utf-8"
+            )
+            pkg = Distribution.at(dist_info)
+
+            pkg_info = piplicenses.core._get_pkg_info(
+                pkg, with_license_files=True
+            )
+
+        self.assertEqual(pkg_info["license_files"], ["LICENSE"])
+        self.assertEqual(pkg_info["license_texts"], ["OWN"])
+
     def test_bad_call_of_get_pkg_info_when_passing_junk(self) -> None:
         """Tests that args for `piplicenses.core._get_pkg_info` are type validated at runtime.
 

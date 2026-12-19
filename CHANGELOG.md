@@ -3,6 +3,7 @@
 ### 6.0.3
 
 * Improved `--summary` output: keep the columns in `Count`, `License` order, so the header matches the rows in every output format, see PR #495 & PR #504
+* Fixes regression: Fall back to searching the package files for license texts when no `License-File` is declared, see GHI #469
 
 ### 6.0.2
 
